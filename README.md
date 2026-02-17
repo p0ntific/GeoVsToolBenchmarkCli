@@ -208,6 +208,35 @@ src/ml_benchmark/
 | `ArtifactsManager` | Менеджер жизненного цикла датасетов и результатов |
 | `SavesManager` | Персистентное хранение прогресса для возобновления операций |
 
+## Автоматизация разработки (Claude Code)
+
+Проект включает набор **скиллов** и **команд** для [Claude Code](https://docs.anthropic.com/en/docs/claude-code), которые упрощают типовые задачи разработки.
+
+### Скиллы (автоматические)
+
+Скиллы в `.claude/skills/` подключаются автоматически по контексту задачи — Claude сам определяет, когда их применить:
+
+| Скилл              | Когда активируется                                          |
+| ------------------- | ----------------------------------------------------------- |
+| `add-client`        | Подключение нового LLM-провайдера (OpenAI, Anthropic и др.) |
+| `add-command`       | Добавление нового пункта в интерактивное CLI-меню           |
+| `write-tests`       | Написание unit-тестов для модуля                             |
+| `add-metric`        | Добавление метрики оценки (Cohen's Kappa, MCC и др.)        |
+| `usage-guide`       | Вопросы об установке, настройке, запуске проекта             |
+| `debug-inference`   | Диагностика проблем с inference                              |
+
+### Команды (ручной вызов)
+
+Команды в `.claude/commands/` вызываются вручную через slash-команды:
+
+```bash
+/project:add-client        /project:add-metric
+/project:add-command       /project:usage-guide
+/project:write-tests       /project:debug-inference
+```
+
+Подробнее — в [agents.md](agents.md).
+
 ## Используемые технологии
 
 - [Pydantic](https://docs.pydantic.dev/) — валидация данных и сериализация
