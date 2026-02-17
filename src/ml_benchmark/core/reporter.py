@@ -10,11 +10,18 @@ from ml_benchmark.storage.models_registry import ModelsRegistry
 
 
 class Reporter:
+    """Генератор сводного JSON-отчёта по всем экспериментам.
+
+    Собирает данные о моделях, датасетах и оценках из ArtifactsManager
+    и ModelsRegistry, формирует единый отчёт со сравнением результатов.
+    """
+
     def __init__(self, artifacts: ArtifactsManager, registry: ModelsRegistry):
         self.artifacts = artifacts
         self.registry = registry
 
     def generate(self) -> dict[str, Any]:
+        """Сгенерировать полный отчёт по всем экспериментам."""
         report: dict[str, Any] = {
             "generated_at": datetime.now(timezone.utc).isoformat() + "Z",
             "models": {},
@@ -60,6 +67,7 @@ class Reporter:
         return report
 
     def save(self, report: dict[str, Any], path: Path) -> Path:
+        """Сохранить отчёт в JSON-файл."""
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)

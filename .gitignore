@@ -1,7 +1,17 @@
 # Python
 __pycache__/
 *.pyc
+*.pyo
 *.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
 
 # NDA клиенты
 src/ml_benchmark/clients/custom/
@@ -10,12 +20,28 @@ src/ml_benchmark/clients/custom/
 configs/prompts.json
 configs/models.yaml
 
-# Окружение
+# Секреты и окружение
 .env
+.env.*
+!.env.example
 
-# Dev
+# Артефакты (генерируются при работе)
+artifacts/
+saves/
+results/
+
+# Dev / IDE
 .coverage
 htmlcov/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
