@@ -4,7 +4,6 @@ import json
 import time
 import urllib.error
 import urllib.request
-from typing import Optional
 
 from ml_benchmark.clients.base import BaseClient, ChatResponse, Message
 
@@ -93,7 +92,7 @@ class YandexCloudClient(BaseClient):
         retries: int = 10,
         backoff_sec: float = 2.0,
     ) -> ChatResponse:
-        last_err: Optional[Exception] = None
+        last_err: Exception | None = None
 
         for i in range(retries):
             try:

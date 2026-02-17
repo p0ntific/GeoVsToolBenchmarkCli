@@ -2,9 +2,9 @@
 
 import json
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ml_benchmark.models.dataset import DatasetMeta
 
@@ -78,13 +78,13 @@ class ArtifactsManager:
         meta_path = dataset_dir / "meta.json"
 
         if train_path.exists():
-            with open(train_path, "r", encoding="utf-8") as f:
+            with open(train_path, encoding="utf-8") as f:
                 train = json.load(f)
         if test_path.exists():
-            with open(test_path, "r", encoding="utf-8") as f:
+            with open(test_path, encoding="utf-8") as f:
                 test = json.load(f)
         if meta_path.exists():
-            with open(meta_path, "r", encoding="utf-8") as f:
+            with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
 
         return train, test, meta
@@ -111,7 +111,7 @@ class ArtifactsManager:
         results_dir = self.base_dir / "results"
         results_dir.mkdir(parents=True, exist_ok=True)
 
-        ts = datetime.utcnow().strftime("%Y-%m-%d_%H-%M")
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
         path = results_dir / f"{model}--{dataset_name}--{ts}.jsonl"
 
         with open(path, "w", encoding="utf-8") as f:
@@ -120,7 +120,7 @@ class ArtifactsManager:
 
         return path
 
-    def get_latest_results(self, model: str, dataset_name: str) -> Optional[Path]:
+    def get_latest_results(self, model: str, dataset_name: str) -> Path | None:
         """Найти последний файл результатов."""
         results_dir = self.base_dir / "results"
         if not results_dir.exists():
@@ -131,7 +131,7 @@ class ArtifactsManager:
     def load_results(self, path: Path) -> list[dict]:
         """Загрузить результаты из JSONL."""
         results = []
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     results.append(json.loads(line))
@@ -143,7 +143,7 @@ class ArtifactsManager:
         eval_dir = self.base_dir / "evaluations"
         eval_dir.mkdir(parents=True, exist_ok=True)
 
-        ts = datetime.utcnow().strftime("%Y-%m-%d_%H-%M")
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
         path = eval_dir / f"{model}--{dataset_name}--{ts}.json"
 
         with open(path, "w", encoding="utf-8") as f:
@@ -151,7 +151,7 @@ class ArtifactsManager:
 
         return path
 
-    def get_latest_evaluation(self, model: str, dataset_name: str) -> Optional[Path]:
+    def get_latest_evaluation(self, model: str, dataset_name: str) -> Path | None:
         eval_dir = self.base_dir / "evaluations"
         if not eval_dir.exists():
             return None
@@ -159,7 +159,7 @@ class ArtifactsManager:
         return files[-1] if files else None
 
     def load_evaluation(self, path: Path) -> dict:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
 
     def list_all_evaluations(self) -> list[dict[str, str]]:
@@ -172,13 +172,15 @@ class ArtifactsManager:
             parts = f.stem.split("--")
             if len(parts) >= 3:
                 ts = parts[2]
-                result.append({
-                    "model": parts[0],
-                    "dataset": parts[1],
-                    "timestamp": ts,
-                    "eval_path": str(f),
-                    "label": f"{parts[0]} / {parts[1]} ({ts})",
-                })
+                result.append(
+                    {
+                        "model": parts[0],
+                        "dataset": parts[1],
+                        "timestamp": ts,
+                        "eval_path": str(f),
+                        "label": f"{parts[0]} / {parts[1]} ({ts})",
+                    }
+                )
         return result
 
     # === Графики ===
@@ -194,7 +196,7 @@ class ArtifactsManager:
         reports_dir = self.base_dir / "reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
 
-        ts = datetime.utcnow().strftime("%Y-%m-%d_%H-%M")
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
         path = reports_dir / f"report_{ts}.json"
 
         with open(path, "w", encoding="utf-8") as f:

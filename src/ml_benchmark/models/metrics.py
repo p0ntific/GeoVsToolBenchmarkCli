@@ -1,7 +1,5 @@
 """Схемы данных для метрик оценки."""
 
-from typing import Any, Optional
-
 from pydantic import BaseModel, Field
 
 
@@ -33,7 +31,7 @@ class EvaluationMetrics(BaseModel):
     macro_f1: float = 0.0
     weighted_f1: float = 0.0
     class_metrics: dict[str, ClassMetrics] = Field(default_factory=dict)
-    confusion_matrix: Optional[ConfusionMatrix] = None
+    confusion_matrix: ConfusionMatrix | None = None
     error_by_type: dict[str, int] = Field(default_factory=dict)
 
     def to_summary(self) -> str:

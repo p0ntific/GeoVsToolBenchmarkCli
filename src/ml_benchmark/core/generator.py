@@ -1,26 +1,44 @@
 """Генератор бенчмарка для классификации GEO vs TAG."""
 
 import random
-from typing import Optional
+from collections.abc import Callable
 
-from ml_benchmark.clients.base import Message, BaseClient
-
+from ml_benchmark.clients.base import BaseClient, Message
 
 # ==================== Промпты ====================
 
 # Примеры TAG-характеристик (без конкретных названий)
 TAG_FEATURES = [
-    "рядом с парком", "с видом на парк", "возле парка",
-    "рядом со школой", "возле школы", "недалеко от школы",
-    "рядом с детским садом", "возле детского сада",
-    "с видом на воду", "рядом с водоёмом", "у воды", "с видом на реку",
-    "рядом с лесом", "возле леса", "у леса",
-    "с камином", "с панорамными окнами", "с террасой",
-    "с консьержем", "с подземным паркингом", "с охраной",
-    "с высокими потолками", "с дизайнерским ремонтом",
-    "рядом с метро", "в пешей доступности от метро",
-    "с балконом", "с лоджией", "с эркером",
-    "тихий двор", "закрытая территория",
+    "рядом с парком",
+    "с видом на парк",
+    "возле парка",
+    "рядом со школой",
+    "возле школы",
+    "недалеко от школы",
+    "рядом с детским садом",
+    "возле детского сада",
+    "с видом на воду",
+    "рядом с водоёмом",
+    "у воды",
+    "с видом на реку",
+    "рядом с лесом",
+    "возле леса",
+    "у леса",
+    "с камином",
+    "с панорамными окнами",
+    "с террасой",
+    "с консьержем",
+    "с подземным паркингом",
+    "с охраной",
+    "с высокими потолками",
+    "с дизайнерским ремонтом",
+    "рядом с метро",
+    "в пешей доступности от метро",
+    "с балконом",
+    "с лоджией",
+    "с эркером",
+    "тихий двор",
+    "закрытая территория",
 ]
 
 # Примеры GEO-объектов (конкретные названия)
@@ -48,7 +66,7 @@ GEO_EXAMPLES = {
 }
 
 
-def GEO_VS_TAG_INSTRUCTION(count: int, label: str) -> str:
+def geo_vs_tag_instruction(count: int, label: str) -> str:
     """Инструкция для генерации GEO или TAG примеров.
 
     Args:
@@ -63,7 +81,7 @@ def GEO_VS_TAG_INSTRUCTION(count: int, label: str) -> str:
 - НЕ называть конкретные парки, метро, улицы, ЖК — только общие описания
 - Разнообразие: аренда/покупка, разные города, разные характеристики
 
-ПРИМЕРЫ ХАРАКТЕРИСТИК: {', '.join(TAG_FEATURES[:15])}
+ПРИМЕРЫ ХАРАКТЕРИСТИК: {", ".join(TAG_FEATURES[:15])}
 
 ХОРОШИЕ ПРИМЕРЫ (TAG):
 - "ищу квартиру рядом с парком"
@@ -78,8 +96,8 @@ def GEO_VS_TAG_INSTRUCTION(count: int, label: str) -> str:
 
 Выводи по одному запросу на строку, {count} строк, БЕЗ нумерации и пояснений:"""
 
-    else:  # GEO
-        return f"""Сгенерируй {count} запросов на поиск недвижимости с КОНКРЕТНЫМИ ГЕО-ОБЪЕКТАМИ.
+    # GEO
+    return f"""Сгенерируй {count} запросов на поиск недвижимости с КОНКРЕТНЫМИ ГЕО-ОБЪЕКТАМИ.
 
 ПРАВИЛА:
 - Запросы должны содержать ИМЕНА СОБСТВЕННЫЕ: названия метро, парков, улиц, ЖК, районов
@@ -134,8 +152,8 @@ class BenchmarkGenerator:
         count: int = 1500,
         batch_size: int = 100,
         temperature: float = 0.8,
-        seed: Optional[int] = 42,
-        progress_callback: Optional[object] = None,
+        seed: int | None = 42,
+        progress_callback: Callable[[int, int], None] | None = None,
     ) -> list[dict[str, str]]:
         """Сгенерировать датасет для классификации GEO vs TAG.
 
@@ -160,7 +178,10 @@ class BenchmarkGenerator:
         try:
             # Генерация GEO примеров
             geo_examples = self._generate_batch(
-                "GEO", half, batch_size, temperature,
+                "GEO",
+                half,
+                batch_size,
+                temperature,
                 progress_callback=progress_callback,
                 generated_offset=generated_total,
                 total_overall=count,
@@ -169,7 +190,10 @@ class BenchmarkGenerator:
 
             # Генерация TAG примеров
             tag_examples = self._generate_batch(
-                "TAG", half, batch_size, temperature,
+                "TAG",
+                half,
+                batch_size,
+                temperature,
                 progress_callback=progress_callback,
                 generated_offset=generated_total,
                 total_overall=count,
@@ -193,7 +217,7 @@ class BenchmarkGenerator:
         total: int,
         batch_size: int,
         temperature: float,
-        progress_callback: Optional[object] = None,
+        progress_callback: Callable[[int, int], None] | None = None,
         generated_offset: int = 0,
         total_overall: int = 0,
     ) -> list[dict[str, str]]:
@@ -203,7 +227,7 @@ class BenchmarkGenerator:
 
         for i in range(batches):
             count = min(batch_size, total - len(results))
-            prompt = GEO_VS_TAG_INSTRUCTION(count, label)
+            prompt = geo_vs_tag_instruction(count, label)
 
             try:
                 response = self.client.chat_retry(
@@ -214,7 +238,7 @@ class BenchmarkGenerator:
             except KeyboardInterrupt:
                 raise  # Пробрасываем — generate() перехватит и вернёт частичные результаты
             except Exception as e:
-                raise RuntimeError(f"Ошибка генерации батча {label} {i+1}/{batches}: {e}") from e
+                raise RuntimeError(f"Ошибка генерации батча {label} {i + 1}/{batches}: {e}") from e
 
             # Парсим строки
             lines = [s.strip() for s in response.content.split("\n") if s.strip()]
@@ -224,9 +248,7 @@ class BenchmarkGenerator:
             for line in lines:
                 # Убираем нумерацию типа "1. ", "1) ", "- "
                 if line and len(line) > 3:
-                    if line[0].isdigit() and len(line) > 1 and line[1] in ".)":
-                        line = line[2:].strip()
-                    elif line[:2] == "- ":
+                    if (line[0].isdigit() and len(line) > 1 and line[1] in ".)") or line[:2] == "- ":
                         line = line[2:].strip()
                     if line:
                         clean_lines.append(line)

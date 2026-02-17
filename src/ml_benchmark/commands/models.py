@@ -32,7 +32,7 @@ def execute(
 
         if action == "back":
             break
-        elif action == "add":
+        if action == "add":
             _add_model(registry)
         elif action == "remove":
             _remove_model(registry)
@@ -73,7 +73,8 @@ def _add_model(registry: ModelsRegistry) -> None:
         return
 
     from ml_benchmark.clients import CUSTOM_CLIENTS
-    providers = ["yandex_cloud"] + list(CUSTOM_CLIENTS.keys())
+
+    providers = ["yandex_cloud", *list(CUSTOM_CLIENTS.keys())]
     provider = inquirer.select(
         message="Провайдер:",
         choices=providers,

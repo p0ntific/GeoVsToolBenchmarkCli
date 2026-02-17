@@ -1,7 +1,7 @@
 """Разбиение данных на train/test."""
 
 import random
-from typing import Any, Union
+from typing import Any
 
 
 class DataSplitter:

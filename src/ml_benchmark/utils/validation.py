@@ -19,7 +19,7 @@ def validate_dataset_file(path: Path) -> ValidationReport:
         return report
 
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except json.JSONDecodeError as e:
         report.errors.append(f"Невалидный JSON: {e}")
@@ -60,7 +60,7 @@ def validate_dataset_file(path: Path) -> ValidationReport:
             if len(report.errors) > 10:
                 break
             continue
-        elif item["label"] not in VALID_LABELS:
+        if item["label"] not in VALID_LABELS:
             report.errors.append(f"Элемент [{i}]: label='{item['label']}', ожидается GEO|TAG")
             if len(report.errors) > 10:
                 break

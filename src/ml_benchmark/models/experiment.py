@@ -1,7 +1,6 @@
 """Схемы данных для экспериментов и inference."""
 
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 
@@ -14,9 +13,9 @@ class InferenceResult(BaseModel):
     response: str = ""
     model: str = ""
     duration_ms: int = 0
-    usage: Optional[dict[str, int]] = None
-    error: Optional[str] = None
-    timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
+    usage: dict[str, int] | None = None
+    error: str | None = None
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
 
 
 class InferenceConfig(BaseModel):

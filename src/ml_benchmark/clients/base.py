@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass
@@ -20,7 +20,7 @@ class ChatResponse:
     content: str
     raw_response: dict[str, Any]
     model: str
-    usage: Optional[dict[str, int]] = None
+    usage: dict[str, int] | None = None
 
 
 class BaseClient(ABC):
@@ -43,7 +43,7 @@ class BaseClient(ABC):
     def chat_with_prompt(
         self,
         prompt: str,
-        system: Optional[str] = None,
+        system: str | None = None,
         temperature: float = 0.2,
         max_tokens: int = 4096,
     ) -> ChatResponse:

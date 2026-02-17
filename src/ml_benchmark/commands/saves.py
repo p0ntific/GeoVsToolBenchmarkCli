@@ -74,13 +74,13 @@ def _resume_generate(settings, artifacts, registry, saves, save_state):
 def _resume_inference(settings, artifacts, registry, saves, save_state):
     """Продолжить inference с точки остановки."""
     from ml_benchmark.commands.run import execute as run_execute
+
     run_execute(settings, artifacts, registry, saves)
 
 
 def _delete_save(saves, incomplete):
     choices = [
-        {"name": f"[{s.stage}] {s.model} / {s.dataset_name} ({s.progress:.1f}%)", "value": s.id}
-        for s in incomplete
+        {"name": f"[{s.stage}] {s.model} / {s.dataset_name} ({s.progress:.1f}%)", "value": s.id} for s in incomplete
     ]
     choices.append({"name": "Отмена", "value": None})
 

@@ -1,7 +1,7 @@
 """Схема сохранения прерванных операций."""
 
-from datetime import datetime
-from typing import Any, Optional
+from datetime import datetime, timezone
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -13,8 +13,8 @@ class SaveState(BaseModel):
     stage: str  # "generate" | "inference"
     model: str
     dataset_name: str = ""
-    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
-    last_updated: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
+    last_updated: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
     progress: float = 0.0
     total_count: int = 0
     processed_ids: list[str] = Field(default_factory=list)
@@ -30,4 +30,4 @@ class SaveState(BaseModel):
     def update_progress(self) -> None:
         if self.total_count > 0:
             self.progress = len(self.processed_ids) / self.total_count * 100
-        self.last_updated = datetime.utcnow().isoformat() + "Z"
+        self.last_updated = datetime.now(timezone.utc).isoformat() + "Z"

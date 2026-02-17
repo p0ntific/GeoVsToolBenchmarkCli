@@ -1,7 +1,7 @@
 """Генерация JSON-отчёта по pipeline."""
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ class Reporter:
 
     def generate(self) -> dict[str, Any]:
         report: dict[str, Any] = {
-            "generated_at": datetime.utcnow().isoformat() + "Z",
+            "generated_at": datetime.now(timezone.utc).isoformat() + "Z",
             "models": {},
             "datasets": {},
             "experiments": {},

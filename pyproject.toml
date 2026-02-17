@@ -22,5 +22,130 @@ dependencies = [
 [project.scripts]
 ml-benchmark = "ml_benchmark.cli:main"
 
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.9.0",
+    "mypy>=1.14.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
+    "types-PyYAML>=6.0.0",
+    "types-tqdm>=4.65.0",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# ======================== RUFF ========================
+
+[tool.ruff]
+target-version = "py310"
+src = ["src"]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "N",      # pep8-naming
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+    "RUF",    # ruff-specific
+    "C4",     # flake8-comprehensions
+    "PIE",    # flake8-pie
+    "PT",     # flake8-pytest-style
+    "RET",    # flake8-return
+]
+ignore = [
+    "T201",   # allow print() — used for CLI output
+    "E501",   # line length handled by formatter
+    "RET504", # allow explicit assignment before return
+    "SIM108", # allow if-else over ternary for readability
+    "RUF001", # allow ambiguous Unicode — project uses Russian strings
+    "RUF002", # allow ambiguous Unicode in docstrings — project uses Russian
+    "RUF003", # allow ambiguous Unicode in comments — project uses Russian
+    "B905",   # zip() without strict= — too pedantic for this project
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"src/ml_benchmark/clients/custom/**/*.py" = ["ALL"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ml_benchmark"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+# ======================== MYPY ========================
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = "src"
+packages = ["ml_benchmark"]
+strict = false
+warn_return_any = false
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "ml_benchmark.models.*"
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "ml_benchmark.commands.*"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "ml_benchmark.clients.custom.*"
+ignore_errors = true
+
+# ======================== PYTEST ========================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "--strict-markers",
+    "--tb=short",
+    "-q",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
+[tool.coverage.run]
+source = ["ml_benchmark"]
+omit = [
+    "src/ml_benchmark/cli.py",
+    "src/ml_benchmark/__main__.py",
+    "src/ml_benchmark/commands/*",
+    "src/ml_benchmark/clients/custom/*",
+    "src/ml_benchmark/clients/yandex_cloud.py",
+    "src/ml_benchmark/core/generator.py",
+    "src/ml_benchmark/core/humanizer.py",
+    "src/ml_benchmark/core/runner.py",
+    "src/ml_benchmark/config/settings.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+fail_under = 70
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__",
+    "if TYPE_CHECKING",
+    "raise NotImplementedError",
+    "pass",
+    "except ImportError",
+]

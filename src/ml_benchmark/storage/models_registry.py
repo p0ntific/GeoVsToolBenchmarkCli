@@ -1,8 +1,7 @@
 """Реестр моделей — YAML-backed хранилище config + custom моделей."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
 
 import yaml
 
@@ -24,7 +23,7 @@ class ModelsRegistry:
     def _load(self) -> None:
         if not self._path.exists():
             return
-        with open(self._path, "r", encoding="utf-8") as f:
+        with open(self._path, encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         self._config_models = data.get("config_models", {})
         self._custom_models = data.get("custom_models", {})
@@ -42,35 +41,39 @@ class ModelsRegistry:
         """Все модели (config + custom)."""
         result = []
         for name, info in self._config_models.items():
-            result.append(ModelInfo(
-                name=name,
-                model=info.get("model", ""),
-                uri=info.get("model_uri", ""),
-                provider=info.get("provider", "yandex_cloud"),
-                description=info.get("description", ""),
-                delay_between_requests=info.get("delay_between_requests", 0.5),
-                tags=info.get("tags", []),
-                source="config",
-            ))
+            result.append(
+                ModelInfo(
+                    name=name,
+                    model=info.get("model", ""),
+                    uri=info.get("model_uri", ""),
+                    provider=info.get("provider", "yandex_cloud"),
+                    description=info.get("description", ""),
+                    delay_between_requests=info.get("delay_between_requests", 0.5),
+                    tags=info.get("tags", []),
+                    source="config",
+                )
+            )
         for name, info in self._custom_models.items():
-            result.append(ModelInfo(
-                name=name,
-                model=info.get("model", ""),
-                uri=info.get("uri", ""),
-                provider=info.get("provider", "yandex_cloud"),
-                description=info.get("description", ""),
-                delay_between_requests=info.get("delay_between_requests", 2.0),
-                added_at=info.get("added_at", ""),
-                tags=info.get("tags", []),
-                source="custom",
-            ))
+            result.append(
+                ModelInfo(
+                    name=name,
+                    model=info.get("model", ""),
+                    uri=info.get("uri", ""),
+                    provider=info.get("provider", "yandex_cloud"),
+                    description=info.get("description", ""),
+                    delay_between_requests=info.get("delay_between_requests", 2.0),
+                    added_at=info.get("added_at", ""),
+                    tags=info.get("tags", []),
+                    source="custom",
+                )
+            )
         return result
 
     def list_names(self) -> list[str]:
         """Имена всех моделей."""
         return list(self._config_models.keys()) + list(self._custom_models.keys())
 
-    def get(self, name: str) -> Optional[ModelInfo]:
+    def get(self, name: str) -> ModelInfo | None:
         """Получить модель по имени."""
         for m in self.list_all():
             if m.name == name:
@@ -86,11 +89,12 @@ class ModelsRegistry:
         delay: float = 2.0,
     ) -> ModelInfo:
         """Добавить кастомную fine-tuned модель."""
+        added_at = datetime.now(timezone.utc).isoformat() + "Z"
         entry = {
             "uri": uri,
             "provider": provider,
             "description": description,
-            "added_at": datetime.utcnow().isoformat() + "Z",
+            "added_at": added_at,
             "delay_between_requests": delay,
         }
         self._custom_models[name] = entry
@@ -101,7 +105,7 @@ class ModelsRegistry:
             provider=provider,
             description=description,
             delay_between_requests=delay,
-            added_at=entry["added_at"],
+            added_at=added_at,
             source="custom",
         )
 

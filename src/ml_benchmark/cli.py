@@ -12,7 +12,6 @@ from ml_benchmark.storage.models_registry import ModelsRegistry
 from ml_benchmark.storage.saves_manager import SavesManager
 from ml_benchmark.utils.console import console, make_status_table, print_error
 
-
 MENU_CHOICES = [
     {"name": "1. Сгенерировать данные (train + test)", "value": "generate"},
     {"name": "2. Загрузить свой train", "value": "upload_train"},

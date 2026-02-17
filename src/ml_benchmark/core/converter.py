@@ -9,6 +9,7 @@ from typing import Any
 @dataclass
 class TuningExample:
     """Один пример для датасета дообучения YandexGPT."""
+
     request: list[dict[str, str]]
     response: str
 
@@ -72,7 +73,7 @@ class DatasetConverter:
         Returns:
             Количество конвертированных примеров
         """
-        with open(benchmark_path, "r", encoding="utf-8") as f:
+        with open(benchmark_path, encoding="utf-8") as f:
             data = json.load(f)
 
         path = Path(output_path)
@@ -140,12 +141,12 @@ class DatasetConverter:
                 "Это может быть метро, улица, парк, ЖК или район. "
                 "Нужно нормализовать через ResolveEntities."
             )
-        else:  # TAG
-            return (
-                "Вижу характеристику без конкретного названия. "
-                "Это общее описание свойства (рядом с парком, с камином и т.п.). "
-                "Нужно найти подходящий тег через SearchTags."
-            )
+        # TAG
+        return (
+            "Вижу характеристику без конкретного названия. "
+            "Это общее описание свойства (рядом с парком, с камином и т.п.). "
+            "Нужно найти подходящий тег через SearchTags."
+        )
 
     def _generate_tool_call(self, question: str, label: str) -> str:
         """Сгенерировать tool call.
@@ -182,7 +183,7 @@ class DatasetConverter:
         request_lengths: list[int] = []
         response_lengths: list[int] = []
 
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             for i, line in enumerate(f, 1):
                 report["total_lines"] += 1
 

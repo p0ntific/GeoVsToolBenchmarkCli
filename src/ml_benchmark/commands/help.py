@@ -41,12 +41,14 @@ def execute(
 
     console.print(table)
 
-    console.print(Panel.fit(
-        f"[bold]ML Benchmark[/] — GEO vs TAG Classification Pipeline\n\n"
-        f"Провайдер: [accent]{settings.api_provider}[/]\n"
-        f"Модель:    [accent]{settings.model}[/]\n"
-        f"Артефакты: [dim]{settings.artifacts_dir}[/]\n"
-        f"Версия:    1.0.0",
-        title="О проекте",
-        border_style="magenta",
-    ))
+    console.print(
+        Panel.fit(
+            f"[bold]ML Benchmark[/] — GEO vs TAG Classification Pipeline\n\n"
+            f"Провайдер: [accent]{settings.api_provider}[/]\n"
+            f"Модель:    [accent]{settings.model}[/]\n"
+            f"Артефакты: [dim]{settings.artifacts_dir}[/]\n"
+            f"Версия:    1.0.0",
+            title="О проекте",
+            border_style="magenta",
+        )
+    )

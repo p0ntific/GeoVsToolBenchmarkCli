@@ -6,14 +6,13 @@
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, ClassVar
 
-from ml_benchmark.models.metrics import EvaluationMetrics, ClassMetrics, ConfusionMatrix
-from ml_benchmark.models.experiment import InferenceResult
 from ml_benchmark.config.constants import LABEL_TO_TOOL
-
+from ml_benchmark.models.experiment import InferenceResult
+from ml_benchmark.models.metrics import ClassMetrics, ConfusionMatrix, EvaluationMetrics
 
 # ==================== Parser ====================
 
@@ -21,11 +20,12 @@ from ml_benchmark.config.constants import LABEL_TO_TOOL
 @dataclass
 class ParsedToolCall:
     """Распарсенный tool call."""
+
     name: str
     arguments: dict[str, Any] = field(default_factory=dict)
     raw_arguments: str = ""
     position: int = 0
-    parse_error: Optional[str] = None
+    parse_error: str | None = None
 
     @property
     def is_valid(self) -> bool:
@@ -36,6 +36,7 @@ class ParsedToolCall:
 @dataclass
 class ParseResult:
     """Результат парсинга ответа."""
+
     tool_calls: list[ParsedToolCall] = field(default_factory=list)
     thinking_content: str = ""
     observing_content: str = ""
@@ -44,7 +45,7 @@ class ParseResult:
     parse_errors: list[str] = field(default_factory=list)
 
     @property
-    def first_tool(self) -> Optional[str]:
+    def first_tool(self) -> str | None:
         """Получить имя первого инструмента."""
         if self.tool_calls:
             return self.tool_calls[0].name
@@ -85,25 +86,19 @@ class ToolCallParser:
         r"<name>\s*([^<]+?)\s*</name>\s*"
         r"<arguments>\s*(.*?)\s*</arguments>\s*"
         r"</tool_call>",
-        re.DOTALL | re.IGNORECASE
+        re.DOTALL | re.IGNORECASE,
     )
 
     TOOL_CALL_ALT_PATTERN = re.compile(
         r"<tool_call>.*?<name>\s*([^<]+?)\s*</name>.*?<arguments>\s*([\s\S]*?)\s*</arguments>.*?</tool_call>",
-        re.DOTALL | re.IGNORECASE
+        re.DOTALL | re.IGNORECASE,
     )
 
-    THINKING_PATTERN = re.compile(
-        r"<thinking>\s*(.*?)\s*</thinking>",
-        re.DOTALL | re.IGNORECASE
-    )
+    THINKING_PATTERN = re.compile(r"<thinking>\s*(.*?)\s*</thinking>", re.DOTALL | re.IGNORECASE)
 
-    OBSERVING_PATTERN = re.compile(
-        r"<observing>\s*(.*?)\s*</observing>",
-        re.DOTALL | re.IGNORECASE
-    )
+    OBSERVING_PATTERN = re.compile(r"<observing>\s*(.*?)\s*</observing>", re.DOTALL | re.IGNORECASE)
 
-    KNOWN_TOOLS = {
+    KNOWN_TOOLS: ClassVar[set[str]] = {
         "GetSearchQuerySummary",
         "GetOffersData",
         "GetNewbuildingsData",
@@ -120,7 +115,7 @@ class ToolCallParser:
         """
         self.strict = strict
 
-    def _parse_arguments(self, raw_args: str) -> tuple[dict[str, Any], Optional[str]]:
+    def _parse_arguments(self, raw_args: str) -> tuple[dict[str, Any], str | None]:
         """Распарсить JSON аргументы."""
         if not raw_args.strip():
             return {}, None
@@ -221,14 +216,18 @@ class ToolCallParser:
 
         # Извлечь остальной контент
         other = response
-        for pattern in [self.TOOL_CALL_PATTERN, self.TOOL_CALL_ALT_PATTERN,
-                        self.THINKING_PATTERN, self.OBSERVING_PATTERN]:
+        for pattern in [
+            self.TOOL_CALL_PATTERN,
+            self.TOOL_CALL_ALT_PATTERN,
+            self.THINKING_PATTERN,
+            self.OBSERVING_PATTERN,
+        ]:
             other = pattern.sub("", other)
         result.other_content = other.strip()
 
         return result
 
-    def extract_first_tool(self, response: str) -> Optional[str]:
+    def extract_first_tool(self, response: str) -> str | None:
         """Извлечь только первый инструмент."""
         result = self.parse(response)
         return result.first_tool
@@ -244,8 +243,7 @@ class ToolCallParser:
         with_tools = sum(1 for r in results.values() if r.has_tool_calls)
         with_errors = sum(1 for r in results.values() if r.parse_errors)
 
-        print(f"Распарсено {total} ответов: "
-              f"{with_tools} с tool_calls, {with_errors} с ошибками")
+        print(f"Распарсено {total} ответов: {with_tools} с tool_calls, {with_errors} с ошибками")
 
         return results
 
@@ -256,27 +254,29 @@ class ToolCallParser:
 class MetricsCollector:
     """Коллектор для сбора метрик оценки."""
 
-    def __init__(self, known_labels: Optional[list[str]] = None):
+    def __init__(self, known_labels: list[str] | None = None):
         """Инициализация коллектора."""
         self.samples: list[dict[str, Any]] = []
         self.known_labels = set(known_labels) if known_labels else set()
 
     def add_sample(
         self,
-        predicted: Optional[str],
+        predicted: str | None,
         actual: str,
         question_id: str = "",
         question: str = "",
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Добавить пример для оценки."""
-        self.samples.append({
-            "predicted": predicted,
-            "actual": actual,
-            "question_id": question_id,
-            "question": question,
-            "metadata": metadata or {},
-        })
+        self.samples.append(
+            {
+                "predicted": predicted,
+                "actual": actual,
+                "question_id": question_id,
+                "question": question,
+                "metadata": metadata or {},
+            }
+        )
 
         if actual:
             self.known_labels.add(actual)
@@ -297,10 +297,10 @@ class MetricsCollector:
         confusion = [[0] * n_labels for _ in range(n_labels)]
 
         # Track per-class stats
-        tp: dict[str, int] = {label: 0 for label in labels}
-        fp: dict[str, int] = {label: 0 for label in labels}
-        fn: dict[str, int] = {label: 0 for label in labels}
-        support: dict[str, int] = {label: 0 for label in labels}
+        tp: dict[str, int] = dict.fromkeys(labels, 0)
+        fp: dict[str, int] = dict.fromkeys(labels, 0)
+        fn: dict[str, int] = dict.fromkeys(labels, 0)
+        support: dict[str, int] = dict.fromkeys(labels, 0)
 
         error_examples: list[dict[str, Any]] = []
         error_by_type: dict[str, int] = {}
@@ -332,12 +332,14 @@ class MetricsCollector:
                 incorrect += 1
 
                 if len(error_examples) < max_error_examples:
-                    error_examples.append({
-                        "question_id": sample["question_id"],
-                        "question": sample["question"][:200],
-                        "predicted": predicted,
-                        "actual": actual,
-                    })
+                    error_examples.append(
+                        {
+                            "question_id": sample["question_id"],
+                            "question": sample["question"][:200],
+                            "predicted": predicted,
+                            "actual": actual,
+                        }
+                    )
 
                 error_type = f"{actual} -> {predicted}"
                 error_by_type[error_type] = error_by_type.get(error_type, 0) + 1
@@ -368,8 +370,7 @@ class MetricsCollector:
 
         total_support = sum(cm.support for cm in class_metrics.values())
         weighted_f1 = (
-            sum(cm.f1_score * cm.support for cm in class_metrics.values()) / total_support
-            if total_support > 0 else 0.0
+            sum(cm.f1_score * cm.support for cm in class_metrics.values()) / total_support if total_support > 0 else 0.0
         )
 
         accuracy = correct / total_samples if total_samples > 0 else 0.0
@@ -398,6 +399,7 @@ class MetricsCollector:
 @dataclass
 class BenchmarkItem:
     """Элемент бенчмарка."""
+
     id: str
     question: str
     label: str  # "GEO" или "TAG"
@@ -428,14 +430,14 @@ class Evaluator:
         print(metrics.to_summary())
     """
 
-    def __init__(self, parser: Optional[ToolCallParser] = None):
+    def __init__(self, parser: ToolCallParser | None = None):
         """Инициализация evaluator.
 
         Args:
             parser: Парсер tool calls (по умолчанию создаётся новый)
         """
         self.parser = parser or ToolCallParser()
-        self.last_metrics: Optional[EvaluationMetrics] = None
+        self.last_metrics: EvaluationMetrics | None = None
         self.last_details: list[dict[str, Any]] = []
 
     def evaluate(
@@ -448,10 +450,12 @@ class Evaluator:
         benchmark_by_id = {item.id: item for item in benchmark}
 
         # Фокус на ResolveEntities vs SearchTags
-        collector = MetricsCollector(known_labels=[
-            "ResolveEntities",
-            "SearchTags",
-        ])
+        collector = MetricsCollector(
+            known_labels=[
+                "ResolveEntities",
+                "SearchTags",
+            ]
+        )
 
         details: list[dict[str, Any]] = []
 
@@ -479,23 +483,24 @@ class Evaluator:
             )
 
             if save_details:
-                details.append({
-                    "question_id": pred.question_id,
-                    "question": pred.question[:200],
-                    "label": item.label,
-                    "predicted_tool": predicted_tool,
-                    "expected_tool": expected_tool,
-                    "is_correct": predicted_tool == expected_tool,
-                    "all_predicted": parse_result.tool_names,
-                    "response_preview": pred.response[:300] if pred.response else "",
-                })
+                details.append(
+                    {
+                        "question_id": pred.question_id,
+                        "question": pred.question[:200],
+                        "label": item.label,
+                        "predicted_tool": predicted_tool,
+                        "expected_tool": expected_tool,
+                        "is_correct": predicted_tool == expected_tool,
+                        "all_predicted": parse_result.tool_names,
+                        "response_preview": pred.response[:300] if pred.response else "",
+                    }
+                )
 
         metrics = collector.compute()
         self.last_metrics = metrics
         self.last_details = details
 
-        print(f"Оценка завершена: {metrics.accuracy:.2%} accuracy "
-              f"({metrics.correct}/{metrics.total_samples})")
+        print(f"Оценка завершена: {metrics.accuracy:.2%} accuracy ({metrics.correct}/{metrics.total_samples})")
 
         return metrics
 
@@ -512,35 +517,38 @@ class Evaluator:
         """
         # Загрузка предсказаний
         predictions: list[InferenceResult] = []
-        with open(predictions_path, "r", encoding="utf-8") as f:
+        with open(predictions_path, encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     data = json.loads(line)
                     predictions.append(InferenceResult(**data))
 
         # Загрузка бенчмарка
-        with open(benchmark_path, "r", encoding="utf-8") as f:
+        with open(benchmark_path, encoding="utf-8") as f:
             benchmark_data = json.load(f)
 
         # Конвертируем в BenchmarkItem
         benchmark: list[BenchmarkItem] = []
         for i, item in enumerate(benchmark_data):
             if isinstance(item, dict):
-                benchmark.append(BenchmarkItem(
-                    id=f"q_{i:05d}",
-                    question=item.get("question", ""),
-                    label=item.get("label", "GEO"),
-                ))
+                benchmark.append(
+                    BenchmarkItem(
+                        id=f"q_{i:05d}",
+                        question=item.get("question", ""),
+                        label=item.get("label", "GEO"),
+                    )
+                )
             else:
                 # Старый формат -- просто строка
-                benchmark.append(BenchmarkItem(
-                    id=f"q_{i:05d}",
-                    question=str(item),
-                    label="GEO",
-                ))
+                benchmark.append(
+                    BenchmarkItem(
+                        id=f"q_{i:05d}",
+                        question=str(item),
+                        label="GEO",
+                    )
+                )
 
-        print(f"Загружено {len(predictions)} предсказаний, "
-              f"{len(benchmark)} benchmark items")
+        print(f"Загружено {len(predictions)} предсказаний, {len(benchmark)} benchmark items")
 
         # Статистика по labels
         geo_count = sum(1 for b in benchmark if b.label == "GEO")
@@ -553,7 +561,7 @@ class Evaluator:
         self,
         output_path: str,
         include_details: bool = True,
-        experiment_id: Optional[str] = None,
+        experiment_id: str | None = None,
     ) -> None:
         """Сохранить результаты оценки."""
         if self.last_metrics is None:
@@ -564,7 +572,7 @@ class Evaluator:
 
         result: dict[str, Any] = {
             "experiment_id": experiment_id or "неизвестно",
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
             "metrics": self.last_metrics.model_dump(),
         }
 
@@ -633,12 +641,10 @@ class Evaluator:
             "error_rate": 1 - self.last_metrics.accuracy,
             "no_prediction_rate": (
                 self.last_metrics.no_prediction / self.last_metrics.total_samples
-                if self.last_metrics.total_samples > 0 else 0
+                if self.last_metrics.total_samples > 0
+                else 0
             ),
-            "most_common_errors": sorted(
-                self.last_metrics.error_by_type.items(),
-                key=lambda x: -x[1]
-            )[:10],
+            "most_common_errors": sorted(self.last_metrics.error_by_type.items(), key=lambda x: -x[1])[:10],
         }
 
         if self.last_details:

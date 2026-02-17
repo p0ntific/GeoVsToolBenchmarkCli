@@ -2,11 +2,12 @@
 
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Optional, Callable
+from typing import Any
 
 from ml_benchmark.clients.base import BaseClient, Message
-from ml_benchmark.models.experiment import InferenceResult, InferenceConfig
+from ml_benchmark.models.experiment import InferenceConfig, InferenceResult
 from ml_benchmark.models.save_state import SaveState
 from ml_benchmark.storage.saves_manager import SavesManager
 
@@ -64,7 +65,7 @@ class InferenceRunner:
 
         if path.exists():
             try:
-                with open(path, "r", encoding="utf-8") as f:
+                with open(path, encoding="utf-8") as f:
                     for line in f:
                         if line.strip():
                             data = json.loads(line)
@@ -130,8 +131,8 @@ class InferenceRunner:
         questions: dict[str, str],
         saves_manager: SavesManager,
         save_state: SaveState,
-        on_result: Optional[Callable[[InferenceResult], None]] = None,
-        results_path: Optional[Path] = None,
+        on_result: Callable[[InferenceResult], None] | None = None,
+        results_path: Path | None = None,
     ) -> list[InferenceResult]:
         """Запустить inference на всех вопросах.
 
@@ -159,8 +160,7 @@ class InferenceRunner:
             print(f"Все {len(questions)} вопросов уже обработаны")
             return list(results.values())
 
-        print(f"Обработка {len(pending)} вопросов "
-              f"({len(save_state.processed_ids)} уже готово)")
+        print(f"Обработка {len(pending)} вопросов ({len(save_state.processed_ids)} уже готово)")
 
         for question_id in pending:
             question = questions[question_id]
@@ -188,8 +188,7 @@ class InferenceRunner:
             if config.delay_between_requests > 0:
                 time.sleep(config.delay_between_requests)
 
-        print(f"Inference завершён: {len(results)} результатов, "
-              f"{len(save_state.errors)} ошибок")
+        print(f"Inference завершён: {len(results)} результатов, {len(save_state.errors)} ошибок")
 
         return list(results.values())
 
@@ -211,10 +210,7 @@ class InferenceRunner:
         durations = [r.duration_ms for r in successful]
         avg_duration = sum(durations) / len(durations) if durations else 0
 
-        total_tokens = sum(
-            (r.usage or {}).get("total_tokens", 0)
-            for r in successful
-        )
+        total_tokens = sum((r.usage or {}).get("total_tokens", 0) for r in successful)
 
         return {
             "experiment_id": experiment_id,

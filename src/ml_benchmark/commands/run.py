@@ -35,11 +35,10 @@ def execute(
         return
 
     # 3. Проверка test данных
-    _, test_data, meta = artifacts.load_dataset(dataset_name)
+    _, test_data, _meta = artifacts.load_dataset(dataset_name)
     if not test_data:
         print_warning(
-            f"Test данные не найдены для датасета '{dataset_name}'. "
-            "Сгенерируйте (пункт 1) или загрузите (пункт 3)."
+            f"Test данные не найдены для датасета '{dataset_name}'. Сгенерируйте (пункт 1) или загрузите (пункт 3)."
         )
         return
 
@@ -161,6 +160,7 @@ def execute(
     start = time.time()
     try:
         with Live(make_display(), console=console, refresh_per_second=4) as live:
+
             def live_callback(result):
                 on_result(result)
                 live.update(make_display())
@@ -206,7 +206,7 @@ def _run_evaluation(settings, artifacts, model_name, dataset_name, results_path,
     test_file = artifacts.get_dataset_dir(dataset_name) / "test.json"
     metrics = evaluator.evaluate_from_files(str(results_path), str(test_file))
 
-    console.print(f"\n[bold]Метрики:[/]")
+    console.print("\n[bold]Метрики:[/]")
     console.print(metrics.to_summary())
 
     # Сохранение

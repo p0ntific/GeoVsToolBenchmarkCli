@@ -58,7 +58,7 @@ def execute(
 
         visualizer = ResultsVisualizer(str(exp_charts_dir))
 
-        with open(sel["eval_path"], "r", encoding="utf-8") as f:
+        with open(sel["eval_path"], encoding="utf-8") as f:
             eval_data = json.load(f)
 
         metrics = eval_data.get("metrics", eval_data)
@@ -75,7 +75,7 @@ def execute(
 
         all_metrics = {}
         for sel in selected:
-            with open(sel["eval_path"], "r", encoding="utf-8") as f:
+            with open(sel["eval_path"], encoding="utf-8") as f:
                 eval_data = json.load(f)
             all_metrics[sel["label"]] = eval_data.get("metrics", eval_data)
 

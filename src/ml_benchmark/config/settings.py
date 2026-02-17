@@ -4,7 +4,7 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
 
@@ -19,7 +19,7 @@ from ml_benchmark.config.constants import (
 )
 
 
-def _read_env(name: str, base_dir: Path | None = None) -> Optional[str]:
+def _read_env(name: str, base_dir: Path | None = None) -> str | None:
     """Прочитать переменную окружения из env или .env файлов."""
     value = os.getenv(name)
     if value:
@@ -32,7 +32,7 @@ def _read_env(name: str, base_dir: Path | None = None) -> Optional[str]:
 
     for path in search_paths:
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 for line in f:
                     s = line.strip()
                     if not s or s.startswith("#") or "=" not in s:
@@ -66,7 +66,7 @@ class Settings:
     def _load(self) -> None:
         full_path = self._base_dir / self._config_path if not self._config_path.is_absolute() else self._config_path
         if full_path.exists():
-            with open(full_path, "r", encoding="utf-8") as f:
+            with open(full_path, encoding="utf-8") as f:
                 self._data = yaml.safe_load(f) or {}
 
     @property
@@ -115,14 +115,14 @@ class Settings:
     # === Tokens (из .env) ===
 
     @property
-    def yc_iam_token(self) -> Optional[str]:
+    def yc_iam_token(self) -> str | None:
         return _read_env("YC_IAM_TOKEN", self._base_dir)
 
     @property
-    def yc_oauth_token(self) -> Optional[str]:
+    def yc_oauth_token(self) -> str | None:
         return _read_env("YC_OAUTH_TOKEN", self._base_dir)
 
-    def get_token(self, provider: str) -> Optional[str]:
+    def get_token(self, provider: str) -> str | None:
         """Получить токен для провайдера из .env (имя переменной: {PROVIDER}_TOKEN)."""
         env_name = f"{provider.upper()}_TOKEN"
         return _read_env(env_name, self._base_dir)
@@ -158,13 +158,13 @@ class Settings:
         prompts_path = self.configs_dir / "prompts.json"
         if not prompts_path.exists():
             return []
-        with open(prompts_path, "r", encoding="utf-8") as f:
+        with open(prompts_path, encoding="utf-8") as f:
             return list(json.load(f).keys())
 
     def get_prompt(self, name: str) -> str:
         """Получить промпт по имени."""
         prompts_path = self.configs_dir / "prompts.json"
-        with open(prompts_path, "r", encoding="utf-8") as f:
+        with open(prompts_path, encoding="utf-8") as f:
             prompts = json.load(f)
         if name not in prompts:
             raise KeyError(f"Промпт '{name}' не найден в prompts.json")
@@ -207,7 +207,7 @@ class Settings:
                 raise ValueError(f"{provider.upper()}_TOKEN не установлен в .env файле")
             return client_cls(token=token, model_name=model, timeout=self.timeout)
 
-        available = ["yandex_cloud"] + list(CUSTOM_CLIENTS.keys())
+        available = ["yandex_cloud", *list(CUSTOM_CLIENTS.keys())]
         raise ValueError(f"Провайдер '{provider}' не найден. Доступные: {', '.join(available)}")
 
     def _exchange_oauth_for_iam(self, oauth_token: str) -> str:
@@ -227,7 +227,7 @@ class Settings:
             return json.loads(resp.read().decode("utf-8"))["iamToken"]
 
 
-@lru_cache()
+@lru_cache
 def get_settings(config_path: str = "configs/default.yaml") -> Settings:
     """Получить кэшированный экземпляр настроек."""
     return Settings(config_path)

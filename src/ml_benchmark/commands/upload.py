@@ -50,14 +50,16 @@ def _execute(
     target_file = target_dir / f"{dataset_type}.json"
 
     # Информация о формате и пути
-    console.print(Panel.fit(
-        f'[bold]Формат файла:[/]\n'
-        f'JSON массив: [{{"question": "...", "label": "GEO"|"TAG"}}, ...]\n\n'
-        f'[bold]Путь для размещения:[/]\n'
-        f'{target_file}',
-        title=f"Загрузка {label}",
-        border_style="cyan",
-    ))
+    console.print(
+        Panel.fit(
+            f"[bold]Формат файла:[/]\n"
+            f'JSON массив: [{{"question": "...", "label": "GEO"|"TAG"}}, ...]\n\n'
+            f"[bold]Путь для размещения:[/]\n"
+            f"{target_file}",
+            title=f"Загрузка {label}",
+            border_style="cyan",
+        )
+    )
 
     # Ждём пока пользователь положит файл
     action = inquirer.select(
@@ -141,7 +143,7 @@ def _update_meta(target_dir: Path, dataset_name: str, dataset_type: str, report)
     """Обновить meta.json после успешной валидации загруженного файла."""
     meta_path = target_dir / "meta.json"
     if meta_path.exists():
-        with open(meta_path, "r", encoding="utf-8") as f:
+        with open(meta_path, encoding="utf-8") as f:
             meta_dict = json.load(f)
     else:
         meta_dict = DatasetMeta(name=dataset_name, source="custom").model_dump()
@@ -162,8 +164,7 @@ def _update_meta(target_dir: Path, dataset_name: str, dataset_type: str, report)
 def _show_validation(report) -> None:
     if report.is_valid:
         print_success(
-            f"Валидация пройдена: {report.total_items} элементов "
-            f"(GEO: {report.geo_count}, TAG: {report.tag_count})"
+            f"Валидация пройдена: {report.total_items} элементов (GEO: {report.geo_count}, TAG: {report.tag_count})"
         )
     else:
         print_error("Валидация не пройдена:")

@@ -12,3 +12,10 @@ configs/models.yaml
 
 # Окружение
 .env
+
+# Dev
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

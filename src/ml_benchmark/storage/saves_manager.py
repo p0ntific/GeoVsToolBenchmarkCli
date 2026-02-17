@@ -1,9 +1,8 @@
 """Менеджер сохранений для прерванных операций."""
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
 
 from ml_benchmark.models.save_state import SaveState
 
@@ -24,10 +23,10 @@ class SavesManager:
         model: str,
         dataset_name: str,
         total_ids: list[str],
-        config: Optional[dict] = None,
+        config: dict | None = None,
     ) -> SaveState:
         """Создать новое сохранение."""
-        ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         save_id = f"save_{ts}_{stage}_{model}"
 
         state = SaveState(
@@ -49,7 +48,7 @@ class SavesManager:
         model: str,
         dataset_name: str,
         total_ids: list[str],
-        config: Optional[dict] = None,
+        config: dict | None = None,
     ) -> SaveState:
         """Загрузить существующее сохранение или создать новое."""
         existing = self.find_save(stage, model, dataset_name)
@@ -57,7 +56,7 @@ class SavesManager:
             return existing
         return self.create_save(stage, model, dataset_name, total_ids, config)
 
-    def find_save(self, stage: str, model: str, dataset_name: str) -> Optional[SaveState]:
+    def find_save(self, stage: str, model: str, dataset_name: str) -> SaveState | None:
         """Найти незавершённое сохранение для stage+model+dataset."""
         for save in self.list_saves():
             if (
@@ -74,7 +73,7 @@ class SavesManager:
         state.update_progress()
         self._write(state)
 
-    def mark_processed(self, state: SaveState, item_id: str, error: Optional[str] = None) -> None:
+    def mark_processed(self, state: SaveState, item_id: str, error: str | None = None) -> None:
         """Отметить элемент как обработанный."""
         if item_id in state.pending_ids:
             state.pending_ids.remove(item_id)
@@ -88,7 +87,7 @@ class SavesManager:
         saves = []
         for path in sorted(self.saves_dir.glob("save_*.json")):
             try:
-                with open(path, "r", encoding="utf-8") as f:
+                with open(path, encoding="utf-8") as f:
                     data = json.load(f)
                 saves.append(SaveState(**data))
             except Exception:
@@ -99,11 +98,11 @@ class SavesManager:
         """Список незавершённых сохранений."""
         return [s for s in self.list_saves() if not s.is_complete]
 
-    def load_save(self, save_id: str) -> Optional[SaveState]:
+    def load_save(self, save_id: str) -> SaveState | None:
         path = self._get_path(save_id)
         if not path.exists():
             return None
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return SaveState(**data)
 

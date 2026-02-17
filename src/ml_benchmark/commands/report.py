@@ -45,16 +45,20 @@ def execute(
             "comparison": report.get("comparison", {}),
         }
         json_str = json.dumps(summary, ensure_ascii=False, indent=2)
-        console.print(Panel(
-            Syntax(json_str, "json", theme="monokai"),
-            title="Сводка отчёта",
-            border_style="cyan",
-        ))
+        console.print(
+            Panel(
+                Syntax(json_str, "json", theme="monokai"),
+                title="Сводка отчёта",
+                border_style="cyan",
+            )
+        )
     else:
-        console.print(Panel(
-            Syntax(json_str, "json", theme="monokai"),
-            title="Отчёт",
-            border_style="cyan",
-        ))
+        console.print(
+            Panel(
+                Syntax(json_str, "json", theme="monokai"),
+                title="Отчёт",
+                border_style="cyan",
+            )
+        )
 
     print_success(f"Отчёт сохранён: {report_path}")

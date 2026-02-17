@@ -1,6 +1,6 @@
 """Схемы данных для датасетов."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -17,7 +17,7 @@ class DatasetMeta(BaseModel):
     """Метаданные датасета."""
 
     name: str
-    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
     source: Literal["generated", "custom"] = "generated"
     total_items: int = 0
     train_count: int = 0
