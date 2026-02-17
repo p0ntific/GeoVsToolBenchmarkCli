@@ -1,0 +1,18 @@
+# Реестр моделей ML Benchmark
+# config_models — предустановленные (read-only в CLI)
+# custom_models — добавленные пользователем через CLI
+
+config_models:
+  pro_baseline:
+    model: 'yandexgpt-5.1-pro'
+    provider: 'yandex_cloud'
+    description: 'Pro модель без дообучения'
+    tags: ['pro', 'baseline']
+
+  lite_baseline:
+    model: 'yandexgpt-5-lite'
+    provider: 'yandex_cloud'
+    description: 'Lite модель без дообучения'
+    tags: ['lite', 'baseline']
+
+custom_models: {}

@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+
+# NDA клиенты
+src/ml_benchmark/clients/custom/
+
+# NDA конфиги
+configs/prompts.json
+configs/models.yaml
+
+# Окружение
+.env

@@ -1,0 +1,47 @@
+{
+  "experiment_id": "lite_tuned__test-1",
+  "metrics": {
+    "total_samples": 17,
+    "correct": 16,
+    "incorrect": 1,
+    "no_prediction": 0,
+    "accuracy": 0.9412,
+    "macro_f1": 0.9328,
+    "weighted_f1": 0.9398,
+    "class_metrics": {
+      "ResolveEntities": {
+        "label": "ResolveEntities",
+        "precision": 0.9167,
+        "recall": 1.0,
+        "f1_score": 0.9565,
+        "support": 11
+      },
+      "SearchTags": {
+        "label": "SearchTags",
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "support": 6
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "ResolveEntities",
+        "SearchTags"
+      ],
+      "matrix": [
+        [
+          11,
+          0
+        ],
+        [
+          1,
+          5
+        ]
+      ]
+    },
+    "error_by_type": {
+      "SearchTags -> ResolveEntities": 1
+    }
+  }
+}

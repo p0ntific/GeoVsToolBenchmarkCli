@@ -1,0 +1,12 @@
+{
+  "name": "test-2",
+  "created_at": "2026-02-17T18:48:37.156716Z",
+  "source": "generated",
+  "total_items": 25,
+  "train_count": 16,
+  "test_count": 9,
+  "geo_count": 25,
+  "tag_count": 0,
+  "humanized": true,
+  "split_ratio": 0.67
+}

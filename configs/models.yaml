@@ -1,0 +1,22 @@
+config_models:
+  pro_baseline:
+    model: yandexgpt-5.1-pro
+    provider: zeliboba
+    description: Pro 5.1 текущая версия
+    tags:
+    - pro
+    - baseline
+  lite_baseline:
+    model: yandexgpt-5-lite
+    provider: zeliboba
+    description: YandexGPT Lite без дообучения
+    tags:
+    - lite
+    - baseline
+custom_models:
+  lite_tuned:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamrltolqikcg2t1u8fjq
+    provider: yandex_cloud
+    description: первая дообученная модель
+    added_at: '2026-02-17T18:09:40.099847Z'
+    delay_between_requests: 2.0
