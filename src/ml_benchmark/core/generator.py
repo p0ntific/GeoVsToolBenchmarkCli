@@ -279,8 +279,7 @@ class BenchmarkGenerator:
 
         if len(results) < total and iteration >= max_iterations:
             self.errors.append(
-                f"[{label}] Достигнут лимит итераций ({max_iterations}). "
-                f"Получено {len(results)}/{total} примеров"
+                f"[{label}] Достигнут лимит итераций ({max_iterations}). Получено {len(results)}/{total} примеров"
             )
 
         return results

@@ -88,9 +88,7 @@ def execute(
             print_error(err)
 
     if partial:
-        print_warning(
-            f"Сгенерировано меньше запрошенного: {len(questions)}/{count} примеров (GEO: {geo}, TAG: {tag})"
-        )
+        print_warning(f"Сгенерировано меньше запрошенного: {len(questions)}/{count} примеров (GEO: {geo}, TAG: {tag})")
     else:
         print_success(f"Сгенерировано {len(questions)} примеров (GEO: {geo}, TAG: {tag}) за {gen_time:.1f}с")
 
