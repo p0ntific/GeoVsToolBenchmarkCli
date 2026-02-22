@@ -162,13 +162,46 @@ class Settings:
             return list(json.load(f).keys())
 
     def get_prompt(self, name: str) -> str:
-        """Получить промпт по имени."""
+        """Получить промпт по имени.
+
+        Если промпт содержит секцию ``system_prompt:``, извлекает только её содержимое.
+        """
         prompts_path = self.configs_dir / "prompts.json"
         with open(prompts_path, encoding="utf-8") as f:
             prompts = json.load(f)
         if name not in prompts:
             raise KeyError(f"Промпт '{name}' не найден в prompts.json")
-        return prompts[name]
+        content = prompts[name]
+        return self._extract_system_prompt(content)
+
+    @staticmethod
+    def _extract_system_prompt(content: str) -> str:
+        """Извлечь секцию system_prompt из YAML-подобного текста.
+
+        Если ``system_prompt:`` не найден, возвращает содержимое как есть.
+        """
+        if "system_prompt:" not in content:
+            return content
+
+        lines = content.split("\n")
+        in_prompt = False
+        prompt_lines: list[str] = []
+
+        for line in lines:
+            if line.strip().startswith("system_prompt:"):
+                in_prompt = True
+                after_colon = line.split("system_prompt:", 1)[1].strip()
+                if after_colon.startswith("|"):
+                    continue
+                if after_colon:
+                    prompt_lines.append(after_colon)
+            elif in_prompt:
+                # Конец секции: строка без отступа с двоеточием — это новый YAML-ключ
+                if line and not line[0].isspace() and ":" in line:
+                    break
+                prompt_lines.append(line)
+
+        return "\n".join(prompt_lines).strip()
 
     # === Фабрика клиентов ===
 

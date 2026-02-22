@@ -146,6 +146,7 @@ class BenchmarkGenerator:
             client: LLM клиент (наследник BaseClient)
         """
         self.client = client
+        self.errors: list[str] = []
 
     def generate(
         self,
@@ -167,6 +168,8 @@ class BenchmarkGenerator:
         Returns:
             Список словарей {"question": str, "label": "GEO"|"TAG"}
         """
+        self.errors = []
+
         if seed is not None:
             random.seed(seed)
 
@@ -223,10 +226,17 @@ class BenchmarkGenerator:
     ) -> list[dict[str, str]]:
         """Сгенерировать батч примеров с заданной меткой."""
         results: list[dict[str, str]] = []
-        batches = (total + batch_size - 1) // batch_size
+        # Максимум итераций: плановое число батчей × 3 (защита от бесконечного цикла)
+        min_batches = (total + batch_size - 1) // batch_size
+        max_iterations = min_batches * 3
+        iteration = 0
+        consecutive_errors = 0
+        max_consecutive_errors = 3
 
-        for i in range(batches):
-            count = min(batch_size, total - len(results))
+        while len(results) < total and iteration < max_iterations:
+            iteration += 1
+            remaining = total - len(results)
+            count = min(batch_size, remaining)
             prompt = geo_vs_tag_instruction(count, label)
 
             try:
@@ -235,10 +245,18 @@ class BenchmarkGenerator:
                     temperature=temperature,
                     max_tokens=4096,
                 )
+                consecutive_errors = 0
             except KeyboardInterrupt:
                 raise  # Пробрасываем — generate() перехватит и вернёт частичные результаты
             except Exception as e:
-                raise RuntimeError(f"Ошибка генерации батча {label} {i + 1}/{batches}: {e}") from e
+                consecutive_errors += 1
+                self.errors.append(f"[{label}] Батч {iteration}: {e}")
+                if consecutive_errors >= max_consecutive_errors:
+                    self.errors.append(
+                        f"[{label}] {max_consecutive_errors} ошибок подряд — прекращаю генерацию {label}"
+                    )
+                    break
+                continue
 
             # Парсим строки
             lines = [s.strip() for s in response.content.split("\n") if s.strip()]
@@ -258,5 +276,11 @@ class BenchmarkGenerator:
 
             if progress_callback:
                 progress_callback(generated_offset + len(results), total_overall)
+
+        if len(results) < total and iteration >= max_iterations:
+            self.errors.append(
+                f"[{label}] Достигнут лимит итераций ({max_iterations}). "
+                f"Получено {len(results)}/{total} примеров"
+            )
 
         return results

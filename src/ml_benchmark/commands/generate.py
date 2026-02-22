@@ -82,8 +82,15 @@ def execute(
     tag = sum(1 for q in questions if q.get("label") == "TAG")
     partial = len(questions) < count
 
+    # Показать ошибки генерации, если были
+    if generator.errors:
+        for err in generator.errors:
+            print_error(err)
+
     if partial:
-        print_warning(f"Генерация прервана. Получено {len(questions)}/{count} примеров (GEO: {geo}, TAG: {tag})")
+        print_warning(
+            f"Сгенерировано меньше запрошенного: {len(questions)}/{count} примеров (GEO: {geo}, TAG: {tag})"
+        )
     else:
         print_success(f"Сгенерировано {len(questions)} примеров (GEO: {geo}, TAG: {tag}) за {gen_time:.1f}с")
 
