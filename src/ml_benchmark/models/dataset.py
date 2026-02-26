@@ -19,13 +19,12 @@ class DatasetMeta(BaseModel):
     name: str
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat() + "Z")
     source: Literal["generated", "custom"] = "generated"
-    total_items: int = 0
-    train_count: int = 0
-    test_count: int = 0
+    item_count: int = 0
     geo_count: int = 0
     tag_count: int = 0
+    dataset_type: Literal["benchmark", "train"] = "benchmark"
+    data_source: Literal["synthetic", "real", "mixed"] = "synthetic"
     humanized: bool = False
-    split_ratio: float = 0.67
 
 
 class ValidationReport(BaseModel):

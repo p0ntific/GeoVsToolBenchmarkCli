@@ -9,7 +9,6 @@ from ml_benchmark.config.constants import (
     DEFAULT_SEED,
     DEFAULT_TEMPERATURE,
     DEFAULT_TIMEOUT,
-    DEFAULT_TRAIN_RATIO,
     LABEL_TO_TOOL,
     TOOL_TO_LABEL,
     VALID_LABELS,
@@ -49,9 +48,6 @@ class TestDefaults:
 
     def test_retries_positive(self):
         assert DEFAULT_RETRIES > 0
-
-    def test_train_ratio_valid(self):
-        assert 0 < DEFAULT_TRAIN_RATIO < 1
 
     def test_seed_is_int(self):
         assert isinstance(DEFAULT_SEED, int)

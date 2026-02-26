@@ -32,15 +32,15 @@ class TestReporter:
         artifacts.list_datasets.return_value = ["ds1"]
         artifacts.get_dataset_summary.return_value = {
             "name": "ds1",
-            "total_items": 100,
-            "train_count": 67,
-            "test_count": 33,
+            "item_count": 100,
+            "dataset_type": "benchmark",
+            "data_source": "synthetic",
         }
         artifacts.list_all_evaluations.return_value = []
 
         report = reporter.generate()
         assert "ds1" in report["datasets"]
-        assert report["datasets"]["ds1"]["total_items"] == 100
+        assert report["datasets"]["ds1"]["item_count"] == 100
 
     def test_generate_empty(self):
         reporter, artifacts, registry = self._make_reporter()

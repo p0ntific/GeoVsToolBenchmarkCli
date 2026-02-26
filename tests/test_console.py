@@ -33,7 +33,7 @@ class TestConsoleFunctions:
 
 class TestMakeStatusTable:
     def test_with_data(self):
-        datasets = [{"name": "ds1", "total_items": 100, "train_count": 67, "test_count": 33}]
+        datasets = [{"name": "ds1", "item_count": 100, "dataset_type": "benchmark", "data_source": "synthetic"}]
         models = [{"name": "baseline", "provider": "zeliboba"}]
         panel = make_status_table(datasets, models, saves_count=2)
         assert panel is not None

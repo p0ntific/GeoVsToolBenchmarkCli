@@ -13,24 +13,26 @@ class TestArtifactsManager:
 
     def test_save_and_load_dataset(self, tmp_path):
         am = self._make_manager(tmp_path)
-        train = [{"question": "q1", "label": "GEO"}]
-        test = [{"question": "q2", "label": "TAG"}]
-        meta = DatasetMeta(name="ds1", total_items=2, train_count=1, test_count=1)
+        items = [
+            {"question": "q1", "label": "GEO"},
+            {"question": "q2", "label": "TAG"},
+        ]
+        meta = DatasetMeta(name="ds1", item_count=2, geo_count=1, tag_count=1)
 
-        am.save_dataset("ds1", train, test, meta)
+        am.save_dataset("ds1", items, meta)
 
-        loaded_train, loaded_test, loaded_meta = am.load_dataset("ds1")
-        assert loaded_train == train
-        assert loaded_test == test
+        loaded_items, loaded_meta = am.load_dataset("ds1")
+        assert loaded_items == items
         assert loaded_meta["name"] == "ds1"
+        assert loaded_meta["item_count"] == 2
 
     def test_list_datasets(self, tmp_path):
         am = self._make_manager(tmp_path)
         assert am.list_datasets() == []
 
         meta = DatasetMeta(name="ds1")
-        am.save_dataset("ds1", [], [], meta)
-        am.save_dataset("ds2", [], [], DatasetMeta(name="ds2"))
+        am.save_dataset("ds1", [], meta)
+        am.save_dataset("ds2", [], DatasetMeta(name="ds2"))
 
         datasets = am.list_datasets()
         assert "ds1" in datasets
@@ -40,19 +42,19 @@ class TestArtifactsManager:
         am = self._make_manager(tmp_path)
         assert am.dataset_exists("ds1") is False
 
-        am.save_dataset("ds1", [], [], DatasetMeta(name="ds1"))
+        am.save_dataset("ds1", [], DatasetMeta(name="ds1"))
         assert am.dataset_exists("ds1") is True
 
     def test_has_dataset(self, tmp_path):
         am = self._make_manager(tmp_path)
         assert am.has_dataset("ds1") is False
 
-        am.save_dataset("ds1", [{"q": "test"}], [], DatasetMeta(name="ds1"))
+        am.save_dataset("ds1", [{"q": "test"}], DatasetMeta(name="ds1"))
         assert am.has_dataset("ds1") is True
 
     def test_delete_dataset(self, tmp_path):
         am = self._make_manager(tmp_path)
-        am.save_dataset("ds1", [], [], DatasetMeta(name="ds1"))
+        am.save_dataset("ds1", [], DatasetMeta(name="ds1"))
         assert am.dataset_exists("ds1")
 
         am.delete_dataset("ds1")
@@ -60,13 +62,20 @@ class TestArtifactsManager:
 
     def test_get_dataset_summary(self, tmp_path):
         am = self._make_manager(tmp_path)
-        meta = DatasetMeta(name="ds1", total_items=100, train_count=67, test_count=33, source="generated")
-        am.save_dataset("ds1", [], [], meta)
+        meta = DatasetMeta(
+            name="ds1",
+            item_count=100,
+            source="generated",
+            dataset_type="benchmark",
+            data_source="synthetic",
+        )
+        am.save_dataset("ds1", [], meta)
 
         summary = am.get_dataset_summary("ds1")
         assert summary["name"] == "ds1"
-        assert summary["total_items"] == 100
-        assert summary["train_count"] == 67
+        assert summary["item_count"] == 100
+        assert summary["dataset_type"] == "benchmark"
+        assert summary["data_source"] == "synthetic"
 
     def test_save_and_load_results(self, tmp_path):
         am = self._make_manager(tmp_path)

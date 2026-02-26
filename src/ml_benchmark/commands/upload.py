@@ -1,4 +1,4 @@
-"""Команды 2-3: Загрузка кастомных train / test данных."""
+"""Команда 2: Загрузка кастомного датасета."""
 
 import json
 from pathlib import Path
@@ -15,53 +15,32 @@ from ml_benchmark.utils.console import console, print_error, print_header, print
 from ml_benchmark.utils.validation import validate_dataset_file
 
 
-def execute_train(
+def execute(
     settings: Settings,
     artifacts: ArtifactsManager,
     registry: ModelsRegistry,
     saves: SavesManager,
 ) -> None:
-    _execute(settings, artifacts, "train")
+    print_header("Загрузка датасета")
 
-
-def execute_test(
-    settings: Settings,
-    artifacts: ArtifactsManager,
-    registry: ModelsRegistry,
-    saves: SavesManager,
-) -> None:
-    _execute(settings, artifacts, "test")
-
-
-def _execute(
-    settings: Settings,
-    artifacts: ArtifactsManager,
-    dataset_type: str,
-) -> None:
-    label = "train" if dataset_type == "train" else "test"
-    print_header(f"Загрузка custom {label}")
-
-    # Выбор или создание датасета
     dataset_name = _select_or_create_dataset(artifacts)
     if not dataset_name:
         return
 
     target_dir = artifacts.get_dataset_dir(dataset_name)
-    target_file = target_dir / f"{dataset_type}.json"
+    target_file = target_dir / "dataset.json"
 
-    # Информация о формате и пути
     console.print(
         Panel.fit(
             f"[bold]Формат файла:[/]\n"
             f'JSON массив: [{{"question": "...", "label": "GEO"|"TAG"}}, ...]\n\n'
             f"[bold]Путь для размещения:[/]\n"
             f"{target_file}",
-            title=f"Загрузка {label}",
+            title="Загрузка датасета",
             border_style="cyan",
         )
     )
 
-    # Ждём пока пользователь положит файл
     action = inquirer.select(
         message="Действие:",
         choices=[
@@ -73,7 +52,6 @@ def _execute(
     if action == "back":
         return
 
-    # Валидация
     if not target_file.exists():
         print_warning(f"Файл не найден: {target_file}")
         return
@@ -82,7 +60,7 @@ def _execute(
     _show_validation(report)
 
     if report.is_valid:
-        _update_meta(target_dir, dataset_name, dataset_type, report)
+        _update_meta(target_dir, dataset_name, report)
 
 
 def _select_or_create_dataset(artifacts: ArtifactsManager) -> str | None:
@@ -101,8 +79,8 @@ def _select_or_create_dataset(artifacts: ArtifactsManager) -> str | None:
     choices = []
     for ds in datasets:
         summary = artifacts.get_dataset_summary(ds)
-        total = summary.get("total_items", "?")
-        choices.append({"name": f"Дописать в '{ds}' ({total} примеров)", "value": ds})
+        count = summary.get("item_count", "?")
+        choices.append({"name": f"Заменить '{ds}' ({count} примеров)", "value": ds})
     choices.append({"name": "Создать новый датасет", "value": "__new__"})
     choices.append({"name": "Назад", "value": None})
 
@@ -122,15 +100,14 @@ def _select_or_create_dataset(artifacts: ArtifactsManager) -> str | None:
 
 
 def _init_empty_dataset(artifacts: ArtifactsManager, dataset_name: str) -> None:
-    """Создать пустые train.json, test.json и meta.json для нового датасета."""
+    """Создать пустой dataset.json и meta.json для нового датасета."""
     target_dir = artifacts.get_dataset_dir(dataset_name)
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    for filename in ("train.json", "test.json"):
-        path = target_dir / filename
-        if not path.exists():
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump([], f)
+    path = target_dir / "dataset.json"
+    if not path.exists():
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([], f)
 
     meta_path = target_dir / "meta.json"
     if not meta_path.exists():
@@ -139,7 +116,7 @@ def _init_empty_dataset(artifacts: ArtifactsManager, dataset_name: str) -> None:
             json.dump(meta.model_dump(), f, ensure_ascii=False, indent=2)
 
 
-def _update_meta(target_dir: Path, dataset_name: str, dataset_type: str, report) -> None:
+def _update_meta(target_dir: Path, dataset_name: str, report) -> None:
     """Обновить meta.json после успешной валидации загруженного файла."""
     meta_path = target_dir / "meta.json"
     if meta_path.exists():
@@ -148,12 +125,7 @@ def _update_meta(target_dir: Path, dataset_name: str, dataset_type: str, report)
     else:
         meta_dict = DatasetMeta(name=dataset_name, source="custom").model_dump()
 
-    if dataset_type == "train":
-        meta_dict["train_count"] = report.total_items
-    else:
-        meta_dict["test_count"] = report.total_items
-
-    meta_dict["total_items"] = meta_dict.get("train_count", 0) + meta_dict.get("test_count", 0)
+    meta_dict["item_count"] = report.total_items
     meta_dict["geo_count"] = report.geo_count
     meta_dict["tag_count"] = report.tag_count
 

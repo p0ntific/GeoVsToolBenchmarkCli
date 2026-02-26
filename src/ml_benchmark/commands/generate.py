@@ -1,4 +1,4 @@
-"""Команда 1: Генерация train + test датасета."""
+"""Команда 1: Генерация датасета."""
 
 import time
 
@@ -19,24 +19,19 @@ def execute(
     registry: ModelsRegistry,
     saves: SavesManager,
 ) -> None:
-    print_header("Генерация train + test датасета")
+    print_header("Генерация датасета")
 
-    # 1. Выбор или создание датасета
     dataset_name = _select_or_create_dataset(artifacts)
     if not dataset_name:
         return
 
-    # 2. Выбор LLM для генерации
     model_name = _select_llm(registry)
     if not model_name:
         return
 
-    # 3. Параметры
     count = int(inquirer.number(message="Количество примеров:", default=1500, min_allowed=50).execute())
     do_humanize = inquirer.confirm(message="Очеловечить через LLM?", default=True).execute()
-    split_ratio = float(inquirer.text(message="Доля train:", default="0.67").execute())
 
-    # 4. Создание клиента
     provider = registry.get_provider(model_name)
     model_or_uri = registry.get_model_or_uri(model_name)
 
@@ -50,14 +45,11 @@ def execute(
     console.print(f"[info]LLM:[/] {model_or_uri} ({provider})")
     console.print(f"[info]Генерация:[/] {count} примеров\n")
 
-    # 5. Генерация benchmark
     from ml_benchmark.core.generator import BenchmarkGenerator
 
     generator = BenchmarkGenerator(client)
 
     start = time.time()
-    # generator.generate() перехватывает KeyboardInterrupt внутри
-    # и возвращает то, что успел сгенерировать
     with Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),
@@ -82,7 +74,6 @@ def execute(
     tag = sum(1 for q in questions if q.get("label") == "TAG")
     partial = len(questions) < count
 
-    # Показать ошибки генерации, если были
     if generator.errors:
         for err in generator.errors:
             print_error(err)
@@ -92,7 +83,6 @@ def execute(
     else:
         print_success(f"Сгенерировано {len(questions)} примеров (GEO: {geo}, TAG: {tag}) за {gen_time:.1f}с")
 
-    # 6. Очеловечивание
     if do_humanize and not partial:
         from ml_benchmark.core.humanizer import BenchmarkHumanizer
 
@@ -120,31 +110,25 @@ def execute(
             print_warning("Очеловечивание прервано. Сохраняем без очеловечивания.")
             do_humanize = False
 
-    # 7. Разбиение
-    from ml_benchmark.core.splitter import DataSplitter
+    geo = sum(1 for q in questions if q.get("label") == "GEO")
+    tag = sum(1 for q in questions if q.get("label") == "TAG")
 
-    splitter = DataSplitter()
-    train, test, stats = splitter.split(questions, train_ratio=split_ratio, seed=settings.seed)
-
-    # 8. Сохранение (всегда сохраняем, даже частичные данные)
     meta = DatasetMeta(
         name=dataset_name,
         source="generated",
-        total_items=len(questions),
-        train_count=len(train),
-        test_count=len(test),
+        item_count=len(questions),
         geo_count=geo,
         tag_count=tag,
+        dataset_type="train",
+        data_source="synthetic",
         humanized=do_humanize,
-        split_ratio=split_ratio,
     )
 
-    artifacts.save_dataset(dataset_name, train, test, meta)
+    artifacts.save_dataset(dataset_name, questions, meta)
 
     console.print()
     print_success(f"Датасет '{dataset_name}' сохранён")
-    console.print(f"  Train: {len(train)} (GEO: {stats.get('train_geo', '?')}, TAG: {stats.get('train_tag', '?')})")
-    console.print(f"  Test:  {len(test)} (GEO: {stats.get('test_geo', '?')}, TAG: {stats.get('test_tag', '?')})")
+    console.print(f"  Примеров: {len(questions)} (GEO: {geo}, TAG: {tag})")
     console.print(f"  Путь:  {artifacts.get_dataset_dir(dataset_name)}")
 
 
@@ -154,8 +138,8 @@ def _select_or_create_dataset(artifacts: ArtifactsManager) -> str | None:
     choices = []
     for ds in datasets:
         summary = artifacts.get_dataset_summary(ds)
-        total = summary.get("total_items", "?")
-        choices.append({"name": f"Заменить '{ds}' ({total} примеров)", "value": ds})
+        count = summary.get("item_count", "?")
+        choices.append({"name": f"Заменить '{ds}' ({count} примеров)", "value": ds})
     choices.append({"name": "Создать новый датасет", "value": "__new__"})
     choices.append({"name": "Назад", "value": None})
 
@@ -171,7 +155,6 @@ def _select_or_create_dataset(artifacts: ArtifactsManager) -> str | None:
             return None
         return name.strip()
 
-    # Перезапись существующего
     artifacts.delete_dataset(choice)
     return choice
 

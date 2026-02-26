@@ -1,4 +1,4 @@
-"""Команда 5: Запустить тест модели (inference + evaluation)."""
+"""Команда: Запустить тест модели (inference + evaluation)."""
 
 import os
 import time
@@ -24,29 +24,25 @@ def execute(
 ) -> None:
     print_header("Запуск теста модели")
 
-    # 1. Выбор датасета
     dataset_name = _select_dataset(artifacts)
     if not dataset_name:
         return
 
-    # 2. Выбор модели
     model_name = _select_model(registry)
     if not model_name:
         return
 
-    # 3. Проверка test данных
-    _, test_data, _meta = artifacts.load_dataset(dataset_name)
-    if not test_data:
+    dataset_items, _meta = artifacts.load_dataset(dataset_name)
+    if not dataset_items:
         print_warning(
-            f"Test данные не найдены для датасета '{dataset_name}'. Сгенерируйте (пункт 1) или загрузите (пункт 3)."
+            f"Данные не найдены для датасета '{dataset_name}'. Сгенерируйте (пункт 1) или загрузите (пункт 2)."
         )
         return
 
     console.print(f"[info]Датасет:[/] {dataset_name}")
     console.print(f"[info]Модель:[/] {model_name}")
-    console.print(f"[info]Тест:[/] {len(test_data)} вопросов\n")
+    console.print(f"[info]Вопросов:[/] {len(dataset_items)}\n")
 
-    # 4. Создание клиента
     model_info = registry.get(model_name)
     try:
         provider = model_info.provider if model_info else settings.api_provider
@@ -56,7 +52,6 @@ def execute(
         print_error(str(e))
         return
 
-    # 5. Выбор промпта
     prompt_names = settings.list_prompts()
     if not prompt_names:
         print_warning("Нет промптов в configs/prompts.json")
@@ -74,13 +69,11 @@ def execute(
     system_prompt = settings.get_prompt(prompt_name)
     console.print(f"[info]Промпт:[/] {prompt_name}")
 
-    # 6. Подготовка вопросов
     questions = {}
-    for i, item in enumerate(test_data):
+    for i, item in enumerate(dataset_items):
         q_id = f"q_{i:05d}"
         questions[q_id] = item.get("question", str(item)) if isinstance(item, dict) else str(item)
 
-    # 7. Запуск inference
     from ml_benchmark.core.runner import InferenceRunner
     from ml_benchmark.models.experiment import InferenceConfig
 
@@ -93,12 +86,10 @@ def execute(
         delay_between_requests=delay,
     )
 
-    # Подавляем tqdm
     os.environ["TQDM_DISABLE"] = "1"
 
     runner = InferenceRunner(client=client)
 
-    # Проверяем сохранение
     save_state = saves.find_save("inference", model_name, dataset_name)
     if save_state:
         resume = inquirer.confirm(
@@ -118,7 +109,6 @@ def execute(
             config=config.model_dump(),
         )
 
-    # Live display
     progress = Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),
@@ -174,7 +164,7 @@ def execute(
             )
     except KeyboardInterrupt:
         saves.update_save(save_state)
-        print_warning(f"\nПрервано. Сохранение: {save_state.progress:.1f}%. Можно продолжить через пункт 8.")
+        print_warning(f"\nПрервано. Сохранение: {save_state.progress:.1f}%.")
         return
 
     duration = time.time() - start
@@ -184,32 +174,28 @@ def execute(
     print_success(f"Inference завершён за {duration:.1f}с")
     console.print(f"  Всего: {len(all_results)}, Успешно: {len(successful)}, Ошибок: {error_count}")
 
-    # Сохранение результатов
     results_dicts = [r.model_dump() for r in all_results]
     results_path = artifacts.save_results(model_name, dataset_name, results_dicts)
     console.print(f"  Результаты: {results_path}")
 
-    # Удаление сохранения (завершено)
     saves.delete_save(save_state.id)
 
-    # Evaluation
     console.print()
     do_eval = inquirer.confirm(message="Оценить результаты?", default=True).execute()
     if do_eval:
-        _run_evaluation(settings, artifacts, model_name, dataset_name, results_path, test_data)
+        _run_evaluation(artifacts, model_name, dataset_name, results_path, dataset_items)
 
 
-def _run_evaluation(settings, artifacts, model_name, dataset_name, results_path, test_data):
+def _run_evaluation(artifacts, model_name, dataset_name, results_path, dataset_items):
     from ml_benchmark.core.evaluator import Evaluator
 
     evaluator = Evaluator()
-    test_file = artifacts.get_dataset_dir(dataset_name) / "test.json"
-    metrics = evaluator.evaluate_from_files(str(results_path), str(test_file))
+    dataset_file = artifacts.get_dataset_dir(dataset_name) / "dataset.json"
+    metrics = evaluator.evaluate_from_files(str(results_path), str(dataset_file))
 
     console.print("\n[bold]Метрики:[/]")
     console.print(metrics.to_summary())
 
-    # Сохранение
     eval_dict = {
         "experiment_id": f"{model_name}__{dataset_name}",
         "metrics": metrics.model_dump(),
@@ -221,7 +207,7 @@ def _run_evaluation(settings, artifacts, model_name, dataset_name, results_path,
 def _select_dataset(artifacts):
     datasets = artifacts.list_datasets()
     if not datasets:
-        print_warning("Нет датасетов. Сгенерируйте (1) или загрузите (2-3).")
+        print_warning("Нет датасетов. Сгенерируйте (1) или загрузите (2).")
         return None
 
     if len(datasets) == 1:
@@ -230,9 +216,9 @@ def _select_dataset(artifacts):
     choices = []
     for ds in datasets:
         summary = artifacts.get_dataset_summary(ds)
-        total = summary.get("total_items", "?")
-        test_count = summary.get("test_count", "?")
-        choices.append({"name": f"{ds} ({total} примеров, test: {test_count})", "value": ds})
+        count = summary.get("item_count", "?")
+        ds_type = summary.get("dataset_type", "?")
+        choices.append({"name": f"{ds} ({count} примеров, {ds_type})", "value": ds})
     choices.append({"name": "Назад", "value": None})
     return inquirer.select(message="Датасет:", choices=choices).execute()
 

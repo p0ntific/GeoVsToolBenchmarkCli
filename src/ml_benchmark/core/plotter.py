@@ -598,62 +598,39 @@ class PipelinePlots:
         print(f"Сохранён: {filepath}")
         return str(filepath)
 
-    # ==================== PREPARE STAGE ====================
 
-    def plot_data_split(
+    def plot_dataset_overview(
         self,
-        train_count: int,
-        test_count: int,
-        train_geo: int = 0,
-        train_tag: int = 0,
-        test_geo: int = 0,
-        test_tag: int = 0,
-        filename: str = "data_split.png",
+        item_count: int,
+        geo_count: int = 0,
+        tag_count: int = 0,
+        filename: str = "dataset_overview.png",
     ) -> str:
-        """График разбиения данных train/test."""
+        """График распределения датасета (GEO/TAG)."""
         self._check_matplotlib()
 
-        _fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+        _fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
-        # 1. Общее разбиение
         ax1 = axes[0]
-        sizes = [train_count, test_count]
-        labels = [f"Train\n{train_count}", f"Test\n{test_count}"]
-        colors = ["#3498db", "#e74c3c"]
-        ax1.pie(
-            sizes,
-            labels=labels,
-            colors=colors,
-            autopct="%1.1f%%",
-            shadow=True,
-            startangle=90,
-            textprops={"fontsize": 12},
-        )
-        ax1.set_title("Разбиение Train/Test", fontweight="bold")
+        if geo_count > 0 or tag_count > 0:
+            ax1.pie(
+                [geo_count, tag_count],
+                labels=[f"GEO ({geo_count})", f"TAG ({tag_count})"],
+                colors=["#3498db", "#e74c3c"],
+                autopct="%1.1f%%",
+                shadow=True,
+                startangle=90,
+                textprops={"fontsize": 12},
+            )
+        ax1.set_title(f"Распределение классов ({item_count})", fontweight="bold")
 
-        # 2. Train distribution
         ax2 = axes[1]
-        if train_geo > 0 or train_tag > 0:
-            ax2.bar(["GEO", "TAG"], [train_geo, train_tag], color=["#3498db", "#e74c3c"], edgecolor="black")
-            ax2.set_title(f"Train ({train_count})", fontweight="bold")
+        if geo_count > 0 or tag_count > 0:
+            ax2.bar(["GEO", "TAG"], [geo_count, tag_count], color=["#3498db", "#e74c3c"], edgecolor="black")
             ax2.set_ylabel("Количество")
-            for i, v in enumerate([train_geo, train_tag]):
-                ax2.text(i, v + train_count * 0.02, str(v), ha="center", fontweight="bold")
-        else:
-            ax2.text(0.5, 0.5, "Нет данных о labels", ha="center", va="center")
-            ax2.set_title("Train", fontweight="bold")
-
-        # 3. Test distribution
-        ax3 = axes[2]
-        if test_geo > 0 or test_tag > 0:
-            ax3.bar(["GEO", "TAG"], [test_geo, test_tag], color=["#3498db", "#e74c3c"], edgecolor="black")
-            ax3.set_title(f"Test ({test_count})", fontweight="bold")
-            ax3.set_ylabel("Количество")
-            for i, v in enumerate([test_geo, test_tag]):
-                ax3.text(i, v + test_count * 0.02, str(v), ha="center", fontweight="bold")
-        else:
-            ax3.text(0.5, 0.5, "Нет данных о labels", ha="center", va="center")
-            ax3.set_title("Test", fontweight="bold")
+            ax2.set_title("GEO vs TAG", fontweight="bold")
+            for i, v in enumerate([geo_count, tag_count]):
+                ax2.text(i, v + item_count * 0.02, str(v), ha="center", fontweight="bold")
 
         plt.tight_layout()
         filepath = self.output_dir / filename
@@ -980,10 +957,8 @@ class PipelinePlots:
             flow_data.append(stages_data["humanize"].get("total", 0))
             flow_labels.append("Humanized")
         if "prepare" in stages_data:
-            flow_data.append(stages_data["prepare"].get("train_count", 0))
-            flow_labels.append("Train")
-            flow_data.append(stages_data["prepare"].get("test_count", 0))
-            flow_labels.append("Test")
+            flow_data.append(stages_data["prepare"].get("item_count", 0))
+            flow_labels.append("Dataset")
 
         if flow_data:
             ax2.bar(flow_labels, flow_data, color="#3498db", edgecolor="black")
@@ -1078,23 +1053,19 @@ class PipelinePlots:
             print(f"Ошибка создания humanize plot: {e}")
 
         try:
-            # Prepare
             prepare_stats = stats_path / "prepare_stats.jsonl"
             if prepare_stats.exists():
                 stats = self._load_stats(str(prepare_stats))
                 if stats:
                     latest = stats[-1]
-                    path = self.plot_data_split(
-                        latest.get("train_count", 0),
-                        latest.get("test_count", 0),
-                        latest.get("train_geo", 0),
-                        latest.get("train_tag", 0),
-                        latest.get("test_geo", 0),
-                        latest.get("test_tag", 0),
+                    path = self.plot_dataset_overview(
+                        latest.get("item_count", 0),
+                        latest.get("geo_count", 0),
+                        latest.get("tag_count", 0),
                     )
                     artifacts.append(path)
         except Exception as e:
-            print(f"Ошибка создания prepare plot: {e}")
+            print(f"Ошибка создания dataset overview plot: {e}")
 
         try:
             # Pipeline summary

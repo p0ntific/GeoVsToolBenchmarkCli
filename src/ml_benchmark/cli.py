@@ -13,23 +13,21 @@ from ml_benchmark.storage.saves_manager import SavesManager
 from ml_benchmark.utils.console import console, make_status_table, print_error
 
 MENU_CHOICES = [
-    {"name": "1. Сгенерировать данные (train + test)", "value": "generate"},
-    {"name": "2. Загрузить свой train", "value": "upload_train"},
-    {"name": "3. Загрузить свой test", "value": "upload_test"},
-    {"name": "4. Конвертировать train → JSONL", "value": "convert"},
-    {"name": "5. Управление моделями", "value": "models"},
-    {"name": "6. Запустить тест", "value": "run"},
-    {"name": "7. Построить графики", "value": "plots"},
-    {"name": "8. Сформировать отчёт", "value": "report"},
-    {"name": "9. Загрузить сохранение", "value": "saves"},
-    {"name": "10. Помощь", "value": "help"},
+    {"name": "1. Сгенерировать датасет", "value": "generate"},
+    {"name": "2. Загрузить датасет", "value": "upload"},
+    {"name": "3. Конвертировать датасет → JSONL", "value": "convert"},
+    {"name": "4. Управление моделями", "value": "models"},
+    {"name": "5. Запустить тест", "value": "run"},
+    {"name": "6. Построить графики", "value": "plots"},
+    {"name": "7. Сформировать отчёт", "value": "report"},
+    {"name": "8. Загрузить сохранение", "value": "saves"},
+    {"name": "9. Помощь", "value": "help"},
     {"name": "Выход", "value": "exit"},
 ]
 
 COMMAND_MAP = {
     "generate": generate.execute,
-    "upload_train": upload.execute_train,
-    "upload_test": upload.execute_test,
+    "upload": upload.execute,
     "convert": convert.execute,
     "models": models.execute,
     "run": run.execute,

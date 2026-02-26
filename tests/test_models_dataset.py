@@ -32,24 +32,30 @@ class TestDatasetMeta:
         meta = DatasetMeta(name="test")
         assert meta.name == "test"
         assert meta.source == "generated"
-        assert meta.total_items == 0
-        assert meta.train_count == 0
-        assert meta.test_count == 0
+        assert meta.item_count == 0
         assert meta.geo_count == 0
         assert meta.tag_count == 0
+        assert meta.dataset_type == "benchmark"
+        assert meta.data_source == "synthetic"
         assert meta.humanized is False
-        assert meta.split_ratio == 0.67
 
     def test_created_at_auto(self):
         meta = DatasetMeta(name="test")
         assert meta.created_at.endswith("Z")
 
     def test_serialization_roundtrip(self):
-        meta = DatasetMeta(name="ds1", total_items=100, train_count=67, test_count=33)
+        meta = DatasetMeta(
+            name="ds1",
+            item_count=100,
+            dataset_type="train",
+            data_source="real",
+        )
         d = meta.model_dump()
         restored = DatasetMeta(**d)
         assert restored.name == meta.name
-        assert restored.total_items == 100
+        assert restored.item_count == 100
+        assert restored.dataset_type == "train"
+        assert restored.data_source == "real"
 
 
 class TestValidationReport:

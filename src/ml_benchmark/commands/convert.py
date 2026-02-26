@@ -1,4 +1,4 @@
-"""Команда: Конвертация train.json → train.jsonl (формат TextToTextGeneration для Yandex Cloud)."""
+"""Команда: Конвертация dataset.json → dataset.jsonl (формат TextToTextGeneration для Yandex Cloud)."""
 
 from InquirerPy import inquirer
 
@@ -6,7 +6,7 @@ from ml_benchmark.config.settings import Settings
 from ml_benchmark.storage.artifacts import ArtifactsManager
 from ml_benchmark.storage.models_registry import ModelsRegistry
 from ml_benchmark.storage.saves_manager import SavesManager
-from ml_benchmark.utils.console import print_error, print_header, print_success, print_warning
+from ml_benchmark.utils.console import console, print_error, print_header, print_success, print_warning
 
 
 def execute(
@@ -15,34 +15,26 @@ def execute(
     registry: ModelsRegistry,
     saves: SavesManager,
 ) -> None:
-    print_header("Конвертация train.json → train.jsonl")
+    print_header("Конвертация dataset.json → dataset.jsonl")
 
-    # Выбор датасета
     datasets = artifacts.list_datasets()
     if not datasets:
         print_warning("Нет датасетов. Сначала сгенерируйте или загрузите данные.")
         return
 
     choices = []
+    if len(datasets) > 1:
+        choices.append({"name": "Все датасеты", "value": "__all__"})
     for ds in datasets:
         summary = artifacts.get_dataset_summary(ds)
-        train_count = summary.get("train_count", 0)
-        choices.append({"name": f"{ds} (train: {train_count})", "value": ds})
+        count = summary.get("item_count", 0)
+        choices.append({"name": f"{ds} ({count} примеров)", "value": ds})
     choices.append({"name": "Назад", "value": None})
 
-    dataset_name = inquirer.select(message="Датасет:", choices=choices).execute()
-    if not dataset_name:
+    selected = inquirer.select(message="Датасет:", choices=choices).execute()
+    if not selected:
         return
 
-    # Проверяем наличие train.json
-    dataset_dir = artifacts.get_dataset_dir(dataset_name)
-    train_path = dataset_dir / "train.json"
-
-    if not train_path.exists():
-        print_error(f"Файл не найден: {train_path}")
-        return
-
-    # Выбор системного промпта
     prompt_names = settings.list_prompts()
     if not prompt_names:
         print_error("Нет промптов в configs/prompts.json")
@@ -57,18 +49,32 @@ def execute(
 
     system_prompt = settings.get_prompt(prompt_name)
 
-    # Конвертация через DatasetConverter
+    targets = datasets if selected == "__all__" else [selected]
+
     from ml_benchmark.core.converter import DatasetConverter
 
-    output_path = dataset_dir / "train.jsonl"
     converter = DatasetConverter(system_prompt=system_prompt)
-    count = converter.convert_from_benchmark(
-        benchmark_path=str(train_path),
-        output_path=str(output_path),
-    )
+    total_converted = 0
 
-    if count == 0:
-        print_warning("Нет данных для конвертации.")
-        return
+    for dataset_name in targets:
+        dataset_dir = artifacts.get_dataset_dir(dataset_name)
+        dataset_path = dataset_dir / "dataset.json"
 
-    print_success(f"Файл: {output_path}")
+        if not dataset_path.exists():
+            print_warning(f"Пропущен '{dataset_name}': dataset.json не найден")
+            continue
+
+        output_path = dataset_dir / "dataset.jsonl"
+        count = converter.convert_from_benchmark(
+            benchmark_path=str(dataset_path),
+            output_path=str(output_path),
+        )
+
+        if count > 0:
+            print_success(f"{dataset_name}: {count} примеров → {output_path}")
+            total_converted += count
+        else:
+            print_warning(f"{dataset_name}: нет данных для конвертации")
+
+    if len(targets) > 1:
+        console.print(f"\n[info]Итого конвертировано: {total_converted} примеров из {len(targets)} датасетов[/]")

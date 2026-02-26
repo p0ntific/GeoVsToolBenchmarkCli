@@ -53,10 +53,10 @@ def make_status_table(
     if datasets_info:
         for d in datasets_info:
             name = d["name"]
-            total = d.get("total_items", 0)
-            train = d.get("train_count", 0)
-            test = d.get("test_count", 0)
-            lines.append(f"  [accent]{name}[/]: {total} примеров (train: {train}, test: {test})")
+            count = d.get("item_count", 0)
+            ds_type = d.get("dataset_type", "?")
+            data_src = d.get("data_source", "?")
+            lines.append(f"  [accent]{name}[/]: {count} примеров ({ds_type}, {data_src})")
     else:
         lines.append("  [dim]Нет датасетов[/]")
 

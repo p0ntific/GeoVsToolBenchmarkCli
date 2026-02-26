@@ -13,7 +13,7 @@ class ArtifactsManager:
     """Управление артефактами.
 
     Структура:
-        artifacts/datasets/{dataset_name}/train.json, test.json, meta.json
+        artifacts/datasets/{dataset_name}/dataset.json, meta.json
         artifacts/results/{model}--{dataset}--{timestamp}.jsonl
         artifacts/evaluations/{model}--{dataset}--{timestamp}.json
         artifacts/charts/{experiment_id}_{chart}.png
@@ -48,59 +48,51 @@ class ArtifactsManager:
     def save_dataset(
         self,
         dataset_name: str,
-        train: list[dict],
-        test: list[dict],
+        items: list[dict],
         meta: DatasetMeta,
     ) -> Path:
-        """Сохранить train/test + meta."""
+        """Сохранить dataset.json + meta.json."""
         dataset_dir = self.get_dataset_dir(dataset_name)
         dataset_dir.mkdir(parents=True, exist_ok=True)
 
-        with open(dataset_dir / "train.json", "w", encoding="utf-8") as f:
-            json.dump(train, f, ensure_ascii=False, indent=2)
-        with open(dataset_dir / "test.json", "w", encoding="utf-8") as f:
-            json.dump(test, f, ensure_ascii=False, indent=2)
+        with open(dataset_dir / "dataset.json", "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
         with open(dataset_dir / "meta.json", "w", encoding="utf-8") as f:
             json.dump(meta.model_dump(), f, ensure_ascii=False, indent=2)
 
         return dataset_dir
 
-    def load_dataset(self, dataset_name: str) -> tuple[list[dict], list[dict], dict]:
-        """Загрузить train, test, meta."""
+    def load_dataset(self, dataset_name: str) -> tuple[list[dict], dict]:
+        """Загрузить items и meta."""
         dataset_dir = self.get_dataset_dir(dataset_name)
 
-        train: list[dict] = []
-        test: list[dict] = []
+        items: list[dict] = []
         meta: dict = {}
 
-        train_path = dataset_dir / "train.json"
-        test_path = dataset_dir / "test.json"
+        dataset_path = dataset_dir / "dataset.json"
         meta_path = dataset_dir / "meta.json"
 
-        if train_path.exists():
-            with open(train_path, encoding="utf-8") as f:
-                train = json.load(f)
-        if test_path.exists():
-            with open(test_path, encoding="utf-8") as f:
-                test = json.load(f)
+        if dataset_path.exists():
+            with open(dataset_path, encoding="utf-8") as f:
+                items = json.load(f)
         if meta_path.exists():
             with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
 
-        return train, test, meta
+        return items, meta
 
     def has_dataset(self, dataset_name: str) -> bool:
         d = self.get_dataset_dir(dataset_name)
-        return (d / "train.json").exists() or (d / "test.json").exists()
+        return (d / "dataset.json").exists()
 
     def get_dataset_summary(self, dataset_name: str) -> dict[str, Any]:
         """Сводка по датасету."""
-        _, _, meta = self.load_dataset(dataset_name)
+        _, meta = self.load_dataset(dataset_name)
         return {
             "name": dataset_name,
-            "total_items": meta.get("total_items", 0),
-            "train_count": meta.get("train_count", 0),
-            "test_count": meta.get("test_count", 0),
+            "item_count": meta.get("item_count", 0),
+            "dataset_type": meta.get("dataset_type", "benchmark"),
+            "data_source": meta.get("data_source", "synthetic"),
             "source": meta.get("source", "unknown"),
         }
 

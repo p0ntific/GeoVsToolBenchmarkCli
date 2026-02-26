@@ -144,10 +144,6 @@ class Settings:
     # === Data ===
 
     @property
-    def train_ratio(self) -> float:
-        return self.get("data.train_ratio", 0.67)
-
-    @property
     def seed(self) -> int:
         return self.get("data.seed", 42)
 

@@ -77,15 +77,12 @@ class TestPipelinePlots:
         path = pp.plot_humanize_quality(total=100, changed=85)
         assert path is not None
 
-    def test_plot_data_split(self, tmp_path):
+    def test_plot_dataset_overview(self, tmp_path):
         pp = PipelinePlots(str(tmp_path))
-        path = pp.plot_data_split(
-            train_count=670,
-            test_count=330,
-            train_geo=335,
-            train_tag=335,
-            test_geo=165,
-            test_tag=165,
+        path = pp.plot_dataset_overview(
+            item_count=1000,
+            geo_count=500,
+            tag_count=500,
         )
         assert path is not None
 
