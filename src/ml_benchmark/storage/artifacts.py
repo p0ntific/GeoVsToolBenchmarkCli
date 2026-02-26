@@ -129,6 +129,26 @@ class ArtifactsManager:
                     results.append(json.loads(line))
         return results
 
+    def list_results_for_dataset(self, dataset_name: str) -> list[dict[str, str]]:
+        """Список всех файлов результатов для датасета."""
+        results_dir = self.base_dir / "results"
+        if not results_dir.exists():
+            return []
+        result = []
+        for f in sorted(results_dir.glob(f"*--{dataset_name}--*.jsonl")):
+            parts = f.stem.split("--")
+            if len(parts) >= 3:
+                result.append(
+                    {
+                        "model": parts[0],
+                        "dataset": parts[1],
+                        "timestamp": parts[2],
+                        "path": str(f),
+                        "label": f"{parts[0]} ({parts[2]})",
+                    }
+                )
+        return result
+
     # === Оценки ===
 
     def save_evaluation(self, model: str, dataset_name: str, metrics: dict) -> Path:
@@ -190,6 +210,19 @@ class ArtifactsManager:
 
         ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
         path = reports_dir / f"report_{ts}.json"
+
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+
+        return path
+
+    def save_group_eval(self, report: dict) -> Path:
+        """Сохранить отчёт групповой оценки моделей."""
+        reports_dir = self.base_dir / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
+        path = reports_dir / f"group_eval_{ts}.json"
 
         with open(path, "w", encoding="utf-8") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)

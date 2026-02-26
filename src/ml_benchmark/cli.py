@@ -5,7 +5,7 @@ from pathlib import Path
 
 from InquirerPy import inquirer
 
-from ml_benchmark.commands import convert, generate, help, models, plots, report, run, saves, upload
+from ml_benchmark.commands import convert, generate, group_eval, help, models, plots, report, run, saves, upload
 from ml_benchmark.config.settings import Settings
 from ml_benchmark.storage.artifacts import ArtifactsManager
 from ml_benchmark.storage.models_registry import ModelsRegistry
@@ -18,10 +18,11 @@ MENU_CHOICES = [
     {"name": "3. Конвертировать датасет → JSONL", "value": "convert"},
     {"name": "4. Управление моделями", "value": "models"},
     {"name": "5. Запустить тест", "value": "run"},
-    {"name": "6. Построить графики", "value": "plots"},
-    {"name": "7. Сформировать отчёт", "value": "report"},
-    {"name": "8. Загрузить сохранение", "value": "saves"},
-    {"name": "9. Помощь", "value": "help"},
+    {"name": "6. Оценка группы моделей", "value": "group_eval"},
+    {"name": "7. Построить графики", "value": "plots"},
+    {"name": "8. Сформировать отчёт", "value": "report"},
+    {"name": "9. Загрузить сохранение", "value": "saves"},
+    {"name": "10. Помощь", "value": "help"},
     {"name": "Выход", "value": "exit"},
 ]
 
@@ -31,6 +32,7 @@ COMMAND_MAP = {
     "convert": convert.execute,
     "models": models.execute,
     "run": run.execute,
+    "group_eval": group_eval.execute,
     "plots": plots.execute,
     "report": report.execute,
     "saves": saves.execute,

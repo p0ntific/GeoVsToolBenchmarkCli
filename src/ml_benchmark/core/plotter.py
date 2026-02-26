@@ -382,6 +382,578 @@ class ResultsVisualizer:
         print(f"Сохранён график: {filepath}")
         return str(filepath)
 
+    def plot_group_comparison(self, report: Any) -> list[str]:
+        """Построить все графики для группового сравнения моделей.
+
+        Генерирует:
+        1. Accuracy с CI (bar chart)
+        2. Все метрики с CI (grouped bar chart)
+        3. McNemar p-values heatmap
+        4. Cochran Q — сводный график теста
+        5. Анализ ошибок — pie + bar chart
+        6. Per-model correctness (stacked bar)
+
+        Args:
+            report: GroupEvalReport
+
+        Returns:
+            Список путей к созданным файлам
+        """
+        self._check_matplotlib()
+        artifacts: list[str] = []
+
+        try:
+            path = self._plot_accuracy_ci(report)
+            artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка accuracy CI: {e}")
+
+        try:
+            path = self._plot_all_metrics_ci(report)
+            artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка all metrics CI: {e}")
+
+        try:
+            path = self._plot_mcnemar_heatmap(report)
+            if path:
+                artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка McNemar heatmap: {e}")
+
+        try:
+            path = self._plot_cochran_q(report)
+            if path:
+                artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка Cochran Q: {e}")
+
+        try:
+            path = self._plot_error_analysis_pie(report)
+            artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка error analysis pie: {e}")
+
+        try:
+            path = self._plot_per_model_errors(report)
+            artifacts.append(path)
+        except Exception as e:
+            print(f"Ошибка per-model errors: {e}")
+
+        print(f"Создано {len(artifacts)} графиков группового сравнения")
+        return artifacts
+
+    # ---- Group eval: individual plot methods ----
+
+    def _get_unique_names(self, report: Any) -> list[str]:
+        return list(dict.fromkeys(report.model_names))
+
+    def _plot_accuracy_ci(self, report: Any) -> str:
+        """Bar chart: Accuracy каждой модели с 95% CI."""
+        unique_names = self._get_unique_names(report)
+        metrics_ci = report.metrics_with_ci
+        n = len(unique_names)
+
+        accuracies, lowers, uppers = [], [], []
+        for name in unique_names:
+            m = metrics_ci.get(name)
+            if m:
+                accuracies.append(m.accuracy.value)
+                lowers.append(m.accuracy.value - m.accuracy.lower)
+                uppers.append(m.accuracy.upper - m.accuracy.value)
+            else:
+                accuracies.append(0)
+                lowers.append(0)
+                uppers.append(0)
+
+        _fig, ax = plt.subplots(figsize=(max(8, n * 2.5), 6))
+        palette = ["#3498db", "#2ecc71", "#e74c3c", "#f39c12", "#9b59b6", "#1abc9c"]
+        bar_colors = [palette[i % len(palette)] for i in range(n)]
+
+        bars = ax.bar(
+            range(n),
+            accuracies,
+            color=bar_colors,
+            edgecolor="black",
+            linewidth=1.2,
+            yerr=[lowers, uppers],
+            capsize=6,
+            error_kw={"linewidth": 2},
+        )
+        for bar, acc in zip(bars, accuracies):
+            ax.annotate(
+                f"{acc:.2%}",
+                xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                xytext=(0, 12),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=11,
+                fontweight="bold",
+            )
+
+        ax.set_xticks(range(n))
+        ax.set_xticklabels(unique_names, rotation=30, ha="right", fontsize=10)
+        ax.set_ylabel("Accuracy", fontsize=12)
+        ax.set_title("Accuracy моделей с 95% доверительным интервалом", fontsize=14, fontweight="bold")
+        ax.set_ylim(0, 1.15)
+        plt.tight_layout()
+
+        filepath = self.output_dir / "group_accuracy_ci.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
+    def _plot_all_metrics_ci(self, report: Any) -> str:
+        """Grouped bar chart: Accuracy, Precision, Recall, F1 с CI для всех моделей."""
+        unique_names = self._get_unique_names(report)
+        metrics_ci = report.metrics_with_ci
+        n = len(unique_names)
+
+        metric_keys = ["accuracy", "precision", "recall", "f1"]
+        metric_labels = ["Accuracy", "Precision", "Recall", "F1"]
+        metric_colors = ["#3498db", "#2ecc71", "#e74c3c", "#f39c12"]
+        n_metrics = len(metric_keys)
+
+        import numpy as np
+
+        x = np.arange(n)
+        width = 0.8 / n_metrics
+
+        _fig, ax = plt.subplots(figsize=(max(10, n * 3), 7))
+
+        for m_idx, (key, label, color) in enumerate(zip(metric_keys, metric_labels, metric_colors)):
+            values, err_lo, err_hi = [], [], []
+            for name in unique_names:
+                m = metrics_ci.get(name)
+                if m:
+                    ci = getattr(m, key)
+                    values.append(ci.value)
+                    err_lo.append(ci.value - ci.lower)
+                    err_hi.append(ci.upper - ci.value)
+                else:
+                    values.append(0)
+                    err_lo.append(0)
+                    err_hi.append(0)
+
+            offset = (m_idx - n_metrics / 2 + 0.5) * width
+            bars = ax.bar(
+                x + offset,
+                values,
+                width,
+                label=label,
+                color=color,
+                edgecolor="black",
+                linewidth=0.8,
+                yerr=[err_lo, err_hi],
+                capsize=3,
+                error_kw={"linewidth": 1.2},
+            )
+            for bar, val in zip(bars, values):
+                ax.annotate(
+                    f"{val:.0%}",
+                    xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                    xytext=(0, 8),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8,
+                    fontweight="bold",
+                )
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(unique_names, rotation=30, ha="right", fontsize=10)
+        ax.set_ylabel("Значение метрики", fontsize=12)
+        ax.set_title("Все метрики с 95% доверительным интервалом", fontsize=14, fontweight="bold")
+        ax.set_ylim(0, 1.2)
+        ax.legend(loc="upper right", fontsize=10)
+        plt.tight_layout()
+
+        filepath = self.output_dir / "group_all_metrics_ci.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
+    def _plot_mcnemar_heatmap(self, report: Any) -> str | None:
+        """Heatmap матрицы p-values из попарных тестов Макнемара."""
+        unique_names = self._get_unique_names(report)
+        pvm = report.mcnemar_pairwise.pvalue_matrix
+        n = len(unique_names)
+        if not pvm or n < 2:
+            return None
+
+        matrix_data = []
+        for row_name in unique_names:
+            row = []
+            for col_name in unique_names:
+                if row_name == col_name:
+                    row.append(float("nan"))
+                else:
+                    val = pvm.get(row_name, {}).get(col_name)
+                    row.append(val if val is not None else 1.0)
+            matrix_data.append(row)
+
+        import numpy as np
+
+        matrix_np = np.array(matrix_data)
+
+        _fig, ax = plt.subplots(figsize=(max(7, n * 1.8), max(6, n * 1.5)))
+
+        if HAS_SEABORN:
+            annot = []
+            alpha_bonf = report.mcnemar_pairwise.alpha_bonferroni
+            for i in range(n):
+                row_annot = []
+                for j in range(n):
+                    if i == j:
+                        row_annot.append("")
+                    else:
+                        val = matrix_data[i][j]
+                        sig = " *" if val is not None and val < alpha_bonf else ""
+                        row_annot.append(f"{val:.4f}{sig}" if val is not None else "N/A")
+                annot.append(row_annot)
+
+            sns.heatmap(
+                matrix_np,
+                annot=annot,
+                fmt="",
+                cmap="RdYlGn_r",
+                xticklabels=unique_names,
+                yticklabels=unique_names,
+                ax=ax,
+                vmin=0,
+                vmax=max(0.1, alpha_bonf * 3),
+                linewidths=0.5,
+                mask=np.isnan(matrix_np),
+            )
+        else:
+            im = ax.imshow(matrix_np, cmap="RdYlGn_r", vmin=0, vmax=0.1)
+            ax.set_xticks(range(n))
+            ax.set_yticks(range(n))
+            ax.set_xticklabels(unique_names, rotation=45, ha="right")
+            ax.set_yticklabels(unique_names)
+            for i in range(n):
+                for j in range(n):
+                    if i != j:
+                        ax.text(j, i, f"{matrix_data[i][j]:.4f}", ha="center", va="center", fontsize=9)
+            plt.colorbar(im, ax=ax)
+
+        alpha_bonf = report.mcnemar_pairwise.alpha_bonferroni
+        ax.set_title(
+            f"Попарные тесты Макнемара — p-values\n(* значим при alpha Bonf. = {alpha_bonf:.4f})",
+            fontsize=13,
+            fontweight="bold",
+        )
+        plt.tight_layout()
+
+        filepath = self.output_dir / "group_mcnemar_heatmap.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
+    def _plot_cochran_q(self, report: Any) -> str | None:
+        """Визуализация теста Кохрена Q: распределение chi2, статистика, p-value."""
+        cq = report.cochran_q
+        if cq.statistic is None or cq.pvalue is None:
+            return None
+
+        import numpy as np
+        from scipy import stats
+
+        unique_names = self._get_unique_names(report)
+        k = len(unique_names)
+        df = max(k - 1, 1)
+
+        _fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+        # --- Левый: распределение chi2 с отмеченной статистикой ---
+        ax1 = axes[0]
+        x_max = max(cq.statistic * 1.8, stats.chi2.ppf(0.999, df))
+        x_vals = np.linspace(0.01, x_max, 500)
+        y_vals = stats.chi2.pdf(x_vals, df)
+
+        ax1.plot(x_vals, y_vals, color="#3498db", linewidth=2, label=f"Chi2(df={df})")
+        ax1.fill_between(x_vals, y_vals, alpha=0.15, color="#3498db")
+
+        crit = stats.chi2.ppf(1 - 0.05, df)
+        ax1.axvline(crit, color="#f39c12", linestyle="--", linewidth=1.5, label=f"Крит. значение ({crit:.2f})")
+        ax1.fill_between(
+            x_vals,
+            y_vals,
+            where=(x_vals >= crit),
+            alpha=0.3,
+            color="#e74c3c",
+            label="Область отвержения",
+        )
+
+        ax1.axvline(
+            cq.statistic,
+            color="#e74c3c" if cq.significant else "#2ecc71",
+            linewidth=2.5,
+            linestyle="-",
+            label=f"Q = {cq.statistic:.2f}",
+        )
+
+        ax1.set_xlabel("Значение статистики", fontsize=11)
+        ax1.set_ylabel("Плотность", fontsize=11)
+        ax1.set_title("Распределение Chi2 и статистика Кохрена Q", fontsize=13, fontweight="bold")
+        ax1.legend(fontsize=9)
+
+        # --- Правый: сводная панель ---
+        ax2 = axes[1]
+        ax2.axis("off")
+
+        verdict = "ЕСТЬ значимые различия" if cq.significant else "различий НЕ обнаружено"
+        verdict_color = "#e74c3c" if cq.significant else "#2ecc71"
+
+        info_lines = [
+            ("Тест Кохрена Q", "", 16, "black", "bold"),
+            ("", "", 6, "black", "normal"),
+            ("Моделей:", f"{k}", 13, "#333", "normal"),
+            ("Степени свободы:", f"{df}", 13, "#333", "normal"),
+            ("Статистика Q:", f"{cq.statistic:.4f}", 13, "#333", "normal"),
+            ("p-value:", f"{cq.pvalue:.6f}", 13, "#333", "normal"),
+            ("alpha:", "0.05", 13, "#333", "normal"),
+            ("", "", 8, "black", "normal"),
+            ("Вывод:", verdict, 14, verdict_color, "bold"),
+        ]
+
+        y_pos = 0.92
+        for label, value, fontsize, color, weight in info_lines:
+            if label and value:
+                ax2.text(
+                    0.1,
+                    y_pos,
+                    label,
+                    fontsize=fontsize,
+                    fontweight=weight,
+                    color="#555",
+                    transform=ax2.transAxes,
+                    va="top",
+                )
+                ax2.text(
+                    0.65,
+                    y_pos,
+                    value,
+                    fontsize=fontsize,
+                    fontweight=weight,
+                    color=color,
+                    transform=ax2.transAxes,
+                    va="top",
+                )
+            elif label:
+                ax2.text(
+                    0.5,
+                    y_pos,
+                    label,
+                    fontsize=fontsize,
+                    fontweight=weight,
+                    color=color,
+                    transform=ax2.transAxes,
+                    va="top",
+                    ha="center",
+                )
+            y_pos -= 0.10 if fontsize >= 12 else 0.05
+
+        ax2.add_patch(
+            plt.Rectangle(
+                (0.03, 0.02),
+                0.94,
+                0.96,
+                transform=ax2.transAxes,
+                fill=False,
+                edgecolor="#ccc",
+                linewidth=1.5,
+                linestyle="-",
+            )
+        )
+
+        plt.suptitle("Глобальный тест однородности моделей", fontsize=15, fontweight="bold")
+        plt.tight_layout(rect=(0, 0, 1, 0.94))
+
+        filepath = self.output_dir / "group_cochran_q.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
+    def _plot_error_analysis_pie(self, report: Any) -> str:
+        """Pie chart + bar: распределение примеров по категориям ошибок."""
+        ea = report.error_analysis
+        total = len(report.question_ids)
+
+        disagree = ea.disagree.count
+        all_fail = ea.all_fail.count
+
+        unique_names = self._get_unique_names(report)
+        n_models = len(unique_names)
+
+        matrix = report.binary_matrix
+        all_correct = sum(1 for row in matrix if sum(row) == n_models)
+
+        _fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+        # --- Левый: pie chart ---
+        ax1 = axes[0]
+        sizes = [all_correct, disagree, all_fail]
+        labels_pie = [
+            f"Все правильно\n({all_correct})",
+            f"Расходятся\n({disagree})",
+            f"Все ошиблись\n({all_fail})",
+        ]
+        colors_pie = ["#2ecc71", "#f39c12", "#e74c3c"]
+
+        non_zero = [(s, lb, c) for s, lb, c in zip(sizes, labels_pie, colors_pie) if s > 0]
+        if non_zero:
+            s_vals, l_vals, c_vals = zip(*non_zero)
+            _wedges, _texts, autotexts = ax1.pie(
+                s_vals,
+                labels=l_vals,
+                colors=c_vals,
+                autopct="%1.1f%%",
+                shadow=True,
+                startangle=90,
+                textprops={"fontsize": 11},
+                explode=[0.03] * len(s_vals),
+            )
+            for at in autotexts:
+                at.set_fontweight("bold")
+
+        ax1.set_title("Распределение примеров по согласованности моделей", fontsize=13, fontweight="bold")
+
+        # --- Правый: горизонтальный bar ---
+        ax2 = axes[1]
+        categories = ["Все правильно", "Модели расходятся", "Все ошиблись"]
+        counts = [all_correct, disagree, all_fail]
+        colors_bar = ["#2ecc71", "#f39c12", "#e74c3c"]
+
+        bars = ax2.barh(categories, counts, color=colors_bar, edgecolor="black", linewidth=0.8)
+        for bar, count in zip(bars, counts):
+            pct = count / total * 100 if total > 0 else 0
+            ax2.text(
+                bar.get_width() + total * 0.01,
+                bar.get_y() + bar.get_height() / 2,
+                f"{count} ({pct:.1f}%)",
+                va="center",
+                fontsize=11,
+                fontweight="bold",
+            )
+
+        ax2.set_xlabel("Количество примеров", fontsize=11)
+        ax2.set_title(f"Анализ ошибок ({total} примеров)", fontsize=13, fontweight="bold")
+        ax2.set_xlim(0, max(counts) * 1.25 if counts else 1)
+
+        plt.tight_layout()
+        filepath = self.output_dir / "group_error_analysis.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
+    def _plot_per_model_errors(self, report: Any) -> str:
+        """Stacked bar: правильные / неправильные ответы по каждой модели."""
+        import numpy as np
+
+        unique_names = self._get_unique_names(report)
+        metrics_ci = report.metrics_with_ci
+        matrix = report.binary_matrix
+        n_models = len(unique_names)
+        total = len(report.question_ids)
+
+        matrix_np = np.array(matrix)
+
+        correct_counts = []
+        incorrect_counts = []
+        for name in unique_names:
+            col_idx = report.model_names.index(name)
+            correct = int(np.sum(matrix_np[:, col_idx]))
+            correct_counts.append(correct)
+            incorrect_counts.append(total - correct)
+
+        _fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+        # --- Левый: stacked bar ---
+        ax1 = axes[0]
+        x = range(n_models)
+        bars_correct = ax1.bar(x, correct_counts, color="#2ecc71", edgecolor="black", linewidth=0.8, label="Правильно")
+        bars_incorrect = ax1.bar(
+            x,
+            incorrect_counts,
+            bottom=correct_counts,
+            color="#e74c3c",
+            edgecolor="black",
+            linewidth=0.8,
+            label="Неправильно",
+        )
+
+        for bar_c, bar_i, cc, ic in zip(bars_correct, bars_incorrect, correct_counts, incorrect_counts):
+            ax1.text(
+                bar_c.get_x() + bar_c.get_width() / 2,
+                cc / 2,
+                f"{cc}",
+                ha="center",
+                va="center",
+                fontsize=10,
+                fontweight="bold",
+                color="white",
+            )
+            if ic > 0:
+                ax1.text(
+                    bar_i.get_x() + bar_i.get_width() / 2,
+                    cc + ic / 2,
+                    f"{ic}",
+                    ha="center",
+                    va="center",
+                    fontsize=10,
+                    fontweight="bold",
+                    color="white",
+                )
+
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(unique_names, rotation=30, ha="right", fontsize=10)
+        ax1.set_ylabel("Количество примеров", fontsize=11)
+        ax1.set_title("Правильные / неправильные ответы по моделям", fontsize=13, fontweight="bold")
+        ax1.legend(loc="upper right")
+
+        # --- Правый: accuracy по классам (GEO vs TAG) если есть данные ---
+        ax2 = axes[1]
+        if metrics_ci:
+            metric_names = ["Accuracy", "Precision", "Recall", "F1"]
+            metric_keys = ["accuracy", "precision", "recall", "f1"]
+
+            y_pos = np.arange(len(metric_names))
+            width = 0.8 / n_models
+            palette = ["#3498db", "#2ecc71", "#e74c3c", "#f39c12", "#9b59b6", "#1abc9c"]
+
+            for m_idx, name in enumerate(unique_names):
+                m = metrics_ci.get(name)
+                if not m:
+                    continue
+                values = [getattr(m, k).value for k in metric_keys]
+                offset = (m_idx - n_models / 2 + 0.5) * width
+                ax2.barh(
+                    y_pos + offset,
+                    values,
+                    width,
+                    color=palette[m_idx % len(palette)],
+                    edgecolor="black",
+                    linewidth=0.6,
+                    label=name,
+                )
+                for y, v in zip(y_pos + offset, values):
+                    ax2.text(v + 0.01, y, f"{v:.0%}", va="center", fontsize=9, fontweight="bold")
+
+            ax2.set_yticks(y_pos)
+            ax2.set_yticklabels(metric_names, fontsize=11)
+            ax2.set_xlabel("Значение", fontsize=11)
+            ax2.set_title("Сводные метрики по моделям", fontsize=13, fontweight="bold")
+            ax2.set_xlim(0, 1.15)
+            ax2.legend(loc="lower right", fontsize=9)
+
+        plt.tight_layout()
+        filepath = self.output_dir / "group_per_model_errors.png"
+        plt.savefig(filepath, dpi=300, bbox_inches="tight")
+        plt.close()
+        return str(filepath)
+
     def generate_all_plots(
         self,
         experiment_id: str,
@@ -597,7 +1169,6 @@ class PipelinePlots:
 
         print(f"Сохранён: {filepath}")
         return str(filepath)
-
 
     def plot_dataset_overview(
         self,
