@@ -5,7 +5,19 @@ from pathlib import Path
 
 from InquirerPy import inquirer
 
-from ml_benchmark.commands import convert, generate, group_eval, help, models, plots, report, run, saves, upload
+from ml_benchmark.commands import (
+    convert,
+    generate,
+    group_eval,
+    group_plots,
+    help,
+    models,
+    plots,
+    report,
+    run,
+    saves,
+    upload,
+)
 from ml_benchmark.config.settings import Settings
 from ml_benchmark.storage.artifacts import ArtifactsManager
 from ml_benchmark.storage.models_registry import ModelsRegistry
@@ -20,9 +32,10 @@ MENU_CHOICES = [
     {"name": "5. Запустить тест", "value": "run"},
     {"name": "6. Оценка группы моделей", "value": "group_eval"},
     {"name": "7. Построить графики", "value": "plots"},
-    {"name": "8. Сформировать отчёт", "value": "report"},
-    {"name": "9. Загрузить сохранение", "value": "saves"},
-    {"name": "10. Помощь", "value": "help"},
+    {"name": "8. Графики из отчёта группы", "value": "group_plots"},
+    {"name": "9. Сформировать отчёт", "value": "report"},
+    {"name": "10. Загрузить сохранение", "value": "saves"},
+    {"name": "11. Помощь", "value": "help"},
     {"name": "Выход", "value": "exit"},
 ]
 
@@ -34,6 +47,7 @@ COMMAND_MAP = {
     "run": run.execute,
     "group_eval": group_eval.execute,
     "plots": plots.execute,
+    "group_plots": group_plots.execute,
     "report": report.execute,
     "saves": saves.execute,
     "help": help.execute,

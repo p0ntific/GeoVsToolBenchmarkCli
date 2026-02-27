@@ -8,18 +8,32 @@ ML Benchmark — интерактивный CLI для бенчмаркинга 
 
 ```
 src/ml_benchmark/
-├── cli.py                  # Главный цикл меню (App)
+├── cli.py                  # Главный цикл меню (App), 11 пунктов
 ├── clients/                # LLM-клиенты (plugin-архитектура)
 │   ├── base.py             #   BaseClient (ABC), Message, ChatResponse
 │   ├── yandex_cloud.py     #   YandexCloudClient
 │   └── custom/             #   Кастомные клиенты (gitignored, NDA)
 ├── commands/               # Обработчики команд меню
+│   ├── generate.py         #   1. Сгенерировать датасет
+│   ├── upload.py           #   2. Загрузить датасет
+│   ├── convert.py          #   3. Конвертировать датасет → JSONL
+│   ├── models.py           #   4. Управление моделями
+│   ├── run.py              #   5. Запустить тест
+│   ├── group_eval.py       #   6. Оценка группы моделей
+│   ├── plots.py            #   7. Построить графики
+│   ├── group_plots.py      #   8. Графики из отчёта группы
+│   ├── report.py           #   9. Сформировать отчёт
+│   ├── saves.py            #   10. Загрузить сохранение
+│   └── help.py             #   11. Помощь
 ├── config/                 # Настройки (YAML + .env)
 │   ├── constants.py        #   Константы, маппинги, дефолты
 │   └── settings.py         #   Settings (загрузка конфигурации)
 ├── core/                   # Бизнес-логика
 │   ├── evaluator.py        #   ToolCallParser, MetricsCollector, Evaluator
+│   ├── group_evaluator.py  #   GroupEvaluator (стат. сравнение моделей)
 │   ├── runner.py           #   InferenceRunner
+│   ├── generator.py        #   Генерация синтетических данных
+│   ├── humanizer.py        #   Очеловечивание запросов
 │   ├── splitter.py         #   DataSplitter
 │   ├── converter.py        #   DatasetConverter
 │   ├── plotter.py          #   ResultsVisualizer, PipelinePlots
@@ -28,6 +42,8 @@ src/ml_benchmark/
 │   ├── dataset.py          #   DatasetItem, DatasetMeta, ValidationReport
 │   ├── experiment.py       #   InferenceResult, InferenceConfig, ModelInfo
 │   ├── metrics.py          #   ClassMetrics, EvaluationMetrics, ConfusionMatrix
+│   ├── group_eval.py       #   GroupEvalReport, McnemarResult, CochranQResult
+│   ├── report.py           #   Схемы отчётов
 │   └── save_state.py       #   SaveState
 ├── storage/                # Файловые менеджеры
 │   ├── artifacts.py        #   ArtifactsManager

@@ -71,12 +71,12 @@ def execute(
     _display_error_summary(report)
 
     report_dict = report.model_dump()
-    report_path = artifacts.save_group_eval(report_dict)
+    report_path = artifacts.save_group_eval(report_dict, dataset_name=dataset_name)
     print_success(f"Отчёт сохранён: {report_path}")
 
     do_plots = inquirer.confirm(message="Построить графики?", default=True).execute()
     if do_plots:
-        _generate_plots(artifacts, report)
+        _generate_plots(artifacts, report, dataset_name)
 
 
 def _display_metrics_table(report) -> None:
@@ -149,10 +149,10 @@ def _display_error_summary(report) -> None:
     console.print(f"  Все провалили (all_fail): [accent]{ea.all_fail.count}[/] примеров")
 
 
-def _generate_plots(artifacts, report) -> None:
+def _generate_plots(artifacts, report, dataset_name: str = "group_eval") -> None:
     from ml_benchmark.core.plotter import ResultsVisualizer
 
-    charts_dir = artifacts.get_charts_dir() / "group_eval"
+    charts_dir = artifacts.get_charts_dir() / f"group_eval_{dataset_name}"
     charts_dir.mkdir(parents=True, exist_ok=True)
 
     visualizer = ResultsVisualizer(str(charts_dir))

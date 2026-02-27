@@ -44,3 +44,39 @@ custom_models:
     description: ''
     added_at: 2026-02-26T18:46:12.923762+00:00Z
     delay_between_requests: 2.0
+  train_synthetic_50:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamrfru7pvh93qug9uu4i
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:28:29.596456+00:00Z
+    delay_between_requests: 2.0
+  train_synthetic_250:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamrsudmotmlgk999vh25
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:29:17.438303+00:00Z
+    delay_between_requests: 2.0
+  train_synthetic_500:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamr28q7e60u088h7rbi7
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:29:37.485051+00:00Z
+    delay_between_requests: 2.0
+  train_synthetic_1000:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamrbk38fu7udsaucrr95
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:30:03.883527+00:00Z
+    delay_between_requests: 2.0
+  train_real_250:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamrccad4plikcha3m066
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:30:34.155013+00:00Z
+    delay_between_requests: 2.0
+  train_mixed_500:
+    uri: gpt://b1gp4ds1b7n86qv9ma0d/yandexgpt-lite/latest@tamr9t397mv0e82kodki1
+    provider: yandex_cloud
+    description: ''
+    added_at: 2026-02-27T13:30:54.610777+00:00Z
+    delay_between_requests: 2.0

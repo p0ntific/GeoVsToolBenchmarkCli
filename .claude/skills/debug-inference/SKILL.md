@@ -61,7 +61,7 @@ print(result.parse_errors)
 
 **Проверь:**
 - `saves/` директория содержит `.json` файлы с состоянием
-- Запусти пункт 8 в меню для возобновления
+- Запусти пункт 10 в меню для возобновления
 - Или найди сохранение программно:
   ```python
   from ml_benchmark.storage.saves_manager import SavesManager

@@ -216,15 +216,33 @@ class ArtifactsManager:
 
         return path
 
-    def save_group_eval(self, report: dict) -> Path:
+    def save_group_eval(self, report: dict, dataset_name: str | None = None) -> Path:
         """Сохранить отчёт групповой оценки моделей."""
         reports_dir = self.base_dir / "reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
 
         ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M")
-        path = reports_dir / f"group_eval_{ts}.json"
+        if dataset_name:
+            path = reports_dir / f"group_eval_{dataset_name}_{ts}.json"
+        else:
+            path = reports_dir / f"group_eval_{ts}.json"
 
         with open(path, "w", encoding="utf-8") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)
 
         return path
+
+    def list_group_eval_reports(self) -> list[dict[str, str]]:
+        """Список всех отчётов групповой оценки."""
+        reports_dir = self.base_dir / "reports"
+        if not reports_dir.exists():
+            return []
+        result = []
+        for f in sorted(reports_dir.glob("group_eval_*.json")):
+            result.append(
+                {
+                    "name": f.stem,
+                    "path": str(f),
+                }
+            )
+        return result

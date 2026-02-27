@@ -133,3 +133,68 @@ class TestArtifactsManager:
         path = am.save_report(report)
         assert path.exists()
         assert "report_" in path.name
+
+    def test_save_group_eval_without_dataset_name(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        report = {"model_names": ["m1", "m2"], "cochran_q": {}}
+
+        path = am.save_group_eval(report)
+        assert path.exists()
+        assert path.name.startswith("group_eval_")
+        assert path.suffix == ".json"
+
+    def test_save_group_eval_with_dataset_name(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        report = {"model_names": ["m1"]}
+
+        path = am.save_group_eval(report, dataset_name="benchmark-combined")
+        assert path.exists()
+        assert "benchmark-combined" in path.name
+
+    def test_list_group_eval_reports_empty(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        assert am.list_group_eval_reports() == []
+
+    def test_list_group_eval_reports(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        am.save_group_eval({"a": 1}, dataset_name="ds1")
+        am.save_group_eval({"b": 2}, dataset_name="ds2")
+
+        reports = am.list_group_eval_reports()
+        assert len(reports) == 2
+        assert all("name" in r and "path" in r for r in reports)
+        names = [r["name"] for r in reports]
+        assert any("ds1" in n for n in names)
+        assert any("ds2" in n for n in names)
+
+    def test_list_group_eval_reports_ignores_regular(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        am.save_report({"type": "regular"})
+        am.save_group_eval({"type": "group"})
+
+        reports = am.list_group_eval_reports()
+        assert len(reports) == 1
+
+    def test_list_results_for_dataset(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        assert am.list_results_for_dataset("ds1") == []
+
+        am.save_results("model1", "ds1", [{"q": "r"}])
+        am.save_results("model2", "ds1", [{"q": "r"}])
+
+        results = am.list_results_for_dataset("ds1")
+        assert len(results) == 2
+        assert results[0]["model"] == "model1"
+        assert results[0]["dataset"] == "ds1"
+        assert "path" in results[0]
+        assert "label" in results[0]
+
+    def test_list_results_for_dataset_filters(self, tmp_path):
+        am = self._make_manager(tmp_path)
+        am.save_results("model1", "ds1", [{"q": "r"}])
+        am.save_results("model1", "ds2", [{"q": "r"}])
+
+        results_ds1 = am.list_results_for_dataset("ds1")
+        results_ds2 = am.list_results_for_dataset("ds2")
+        assert len(results_ds1) == 1
+        assert len(results_ds2) == 1
